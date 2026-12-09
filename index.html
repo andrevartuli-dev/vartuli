@@ -78,7 +78,7 @@ button{cursor:pointer}
   <select id="fStatus" aria-label="Status"><option value="Ativo">Ativos</option><option value="Arquivado">Arquivados</option><option value="Ex-cliente">Ex-clientes</option><option value="">Todos</option></select>
   <select id="fArea" aria-label="Área"><option value="">Todas as áreas</option></select>
   <select id="fSit" aria-label="Situação"><option value="">Toda situação</option></select>
-  <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option></select>
+  <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option><option value="comdrive">Com pasta no Drive</option><option value="semdrive">Sem pasta no Drive</option></select>
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
@@ -138,6 +138,8 @@ h3{font-size:15px;margin:22px 0 8px;color:var(--br)}
 .confirm{background:var(--br2);border:1px solid var(--red);border-radius:8px;padding:10px;width:100%;display:none}
 .confirm.on{display:block}
 pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);border-radius:8px;padding:10px;font-size:13px}
+.arq{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.arq a{text-decoration:none;display:inline-flex;align-items:center}.arq .sm{font-size:12px;color:var(--mute)}
+.dtag{display:inline-block;font-size:11px;border:1px solid var(--br);color:var(--br);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b2418;color:#f3ead6;padding:10px 16px;border-radius:8px;z-index:30;display:none}
 .toast.on{display:block}
 </style>
@@ -168,6 +170,9 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <p class="hint">Descrição padronizada (gerada dos processos acima):</p>
     <pre class="gd" id="gd"></pre>
     <button type="button" class="btn" id="copiar">Copiar descrição padronizada</button>
+    <h3>Arquivos do cliente</h3>
+    <div id="arqBox" class="arq"></div>
+    <label style="margin-top:10px">Link da pasta no Google Drive<input id="e_drive" placeholder="Cole aqui o link da pasta do cliente no Drive"></label>
     <h3>Observações</h3>
     <label>Anotações internas<textarea id="e_obs" rows="3"></textarea></label>
     <p class="hint" id="upd"></p>
@@ -233,6 +238,8 @@ function filtered(){
     if(stat.desc==='sem'&&(c.grupoDesc||!c.grupo))return false;
     if(stat.desc==='com'&&!c.grupoDesc)return false;
     if(stat.desc==='semgrupo'&&c.grupo)return false;
+    if(stat.desc==='comdrive'&&!(c.pastaDrive&&c.pastaDrive.id))return false;
+    if(stat.desc==='semdrive'&&c.pastaDrive&&c.pastaDrive.id)return false;
     if(q.length){const h=c._h||(c._h=hay(c));return q.every(w=>h.includes(w))}
     return true;
   }).sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);const r=(typeof x==='number'&&typeof y==='number')?x-y:coll.compare(String(x),String(y));return (r||coll.compare(a.nome||'',b.nome||''))*sortD});
@@ -258,7 +265,7 @@ function render(){
   $('count').textContent=L.length+' de '+all.length+' clientes';
   $('rows').innerHTML=L.map(c=>{const ps=c.processos||[],pz=nextPrazo(c);
     const st=c.status==='Ativo'?'':`<span class="tag ${c.status==='Ex-cliente'?'ex':'arq'}">${esc(c.status)}</span>`;
-    return `<tr data-id="${esc(c.id)}" tabindex="0"><td class="n">${esc(c.num)}</td><td><span class="nm">${esc(c.nome)}</span>${(c.partes||[]).length?`<span class="sm">+ ${esc(c.partes.join('; '))}</span>`:''}</td><td class="hide-s">${esc(c.area)}</td><td>${c.situacao?`<span class="tag ${c.situacao==='PRESO'?'preso':''}">${esc(c.situacao)}</span>`:''}</td><td class="hide-s">${ps.length?'<span class="pn">'+esc(ps[0].numero||ps[0].natureza||'')+'</span>'+(ps.length>1?`<span class="sm">+ ${ps.length-1} processo(s)</span>`:''):'<span class="sm">sem processo</span>'}</td><td class="hide-s">${esc(val(c,'comarca'))}</td><td class="pz ${pz&&pz<=soon?'hot':''}">${esc(fmtD(pz))}</td><td class="hide-s">${st||'Ativo'}</td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">Nenhum cliente com esses filtros.</td></tr>`;
+    return `<tr data-id="${esc(c.id)}" tabindex="0"><td class="n">${esc(c.num)}</td><td><span class="nm">${esc(c.nome)}</span>${c.pastaDrive&&c.pastaDrive.id?'<span class="dtag" title="Pasta no Google Drive">Drive</span>':''}${(c.partes||[]).length?`<span class="sm">+ ${esc(c.partes.join('; '))}</span>`:''}</td><td class="hide-s">${esc(c.area)}</td><td>${c.situacao?`<span class="tag ${c.situacao==='PRESO'?'preso':''}">${esc(c.situacao)}</span>`:''}</td><td class="hide-s">${ps.length?'<span class="pn">'+esc(ps[0].numero||ps[0].natureza||'')+'</span>'+(ps.length>1?`<span class="sm">+ ${ps.length-1} processo(s)</span>`:''):'<span class="sm">sem processo</span>'}</td><td class="hide-s">${esc(val(c,'comarca'))}</td><td class="pz ${pz&&pz<=soon?'hot':''}">${esc(fmtD(pz))}</td><td class="hide-s">${st||'Ativo'}</td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">Nenhum cliente com esses filtros.</td></tr>`;
 }
 
 $('head').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=1}render()});
@@ -276,12 +283,17 @@ function procHTML(p,i){return `<div class="proc" data-i="${i}"><button type="but
 function readProcs(){return [...$('procs').querySelectorAll('.proc')].map(d=>{const p={};d.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())p[i.dataset.f]=i.value.trim()});return p}).filter(p=>Object.keys(p).length)}
 function genDesc(){const ps=readProcs();$('gd').textContent=ps.length?ps.map(p=>[p.numero,p.natureza,p.juizo,p.comarca,p.sistema].filter(Boolean).join(' | ')).join('\n'):'Inclua ao menos um processo para gerar a descrição.'}
 function nextNum(area){const used=new Set(all.flatMap(c=>[c.num,...(c.outrosNums||[])]));const r={'Cível':[1,499],'Criminal':[500,999],'Administrativo':[1200,1299],'Trabalhista':[1500,1599]}[area]||[1,499];for(let n=r[0];n<=r[1];n++)if(!used.has(n))return n;return ''}
+const RAIZ='https://drive.google.com/drive/folders/1qKWAKJm1ZX66HaJv49Ne5Jxiqj54Zq5G';
+function lerDrive(){const v=$('e_drive').value.trim();if(!v)return null;const m=v.match(/folders\/([A-Za-z0-9_-]{10,})/)||v.match(/[?&]id=([A-Za-z0-9_-]{10,})/)||v.match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;const ant=cur&&cur.pastaDrive&&cur.pastaDrive.id===m[1]?cur.pastaDrive.nome:'';return {id:m[1],nome:ant||$('e_nome').value.trim()}}
+function arqRender(c){const b=$('arqBox');b.innerHTML='';const a=(t,h,pri)=>{const x=document.createElement('a');x.className='btn'+(pri?' pri':'');x.textContent=t;x.href=h;x.target='_blank';x.rel='noopener';b.append(x)};
+  if(c.pastaDrive&&c.pastaDrive.id){a('Abrir pasta no Google Drive','https://drive.google.com/drive/folders/'+encodeURIComponent(c.pastaDrive.id),true);const s=document.createElement('span');s.className='sm';s.textContent=c.pastaDrive.nome||'';b.append(s)}
+  else{const s=document.createElement('span');s.className='sm';s.textContent='Sem pasta vinculada.';b.append(s);a('Procurar no Drive','https://drive.google.com/drive/search?q='+encodeURIComponent((c.nome||'').split(' ').slice(0,2).join(' ')));a('Abrir 01 Clientes (criar pasta)',RAIZ)}}
 function open(id){
   cur=id?all.find(c=>c.id===id):null;const c=cur||{status:'Ativo',processos:[{}]};
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -305,7 +317,7 @@ $('salvar').onclick=async()=>{
   if(dup&&!$('salvar').dataset.ok){$('salvar').dataset.ok='1';toast('O nº '+num+' já é de '+dup.nome+'. Clique em Salvar de novo para manter assim.');return}
   delete $('salvar').dataset.ok;
   const o={num,nome,area:$('e_area').value,situacao:$('e_sit').value,status:$('e_status').value,presidio:$('e_pres').value.trim(),regime:$('e_reg').value.trim(),documento:$('e_doc').value.trim(),
-    partes:$('e_partes').value.split('\n').map(s=>s.trim()).filter(Boolean),processos:readProcs(),grupo:$('e_grupo').value.trim(),grupoDesc:$('e_gdesc').value.trim(),obs:$('e_obs').value.trim(),
+    partes:$('e_partes').value.split('\n').map(s=>s.trim()).filter(Boolean),processos:readProcs(),grupo:$('e_grupo').value.trim(),pastaDrive:lerDrive(),grupoDesc:$('e_gdesc').value.trim(),obs:$('e_obs').value.trim(),
     outrosNums:(cur&&cur.outrosNums)||[],atualizadoEm:Date.now()};
   const id=cur?cur.id:'c'+Date.now().toString(36);
   $('salvar').disabled=true;
