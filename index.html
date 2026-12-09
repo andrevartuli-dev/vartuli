@@ -1195,7 +1195,7 @@ function homeRender(){
   const I=typeof intim!=='undefined'?intim:[],TT=typeof tarefas!=='undefined'?tarefas:[],AG=typeof agev!=='undefined'?agev:[],CB=typeof cobr!=='undefined'?cobr:[],W=typeof wres!=='undefined'?wres:[],LD=typeof leads!=='undefined'?leads:[];
   const _u=L=>{const m=new Map();for(const i of L){const k=(i.processo_mask||i.id)+'|'+i.prazo;if(!m.has(k))m.set(k,i)}return [...m.values()]};
   const pzHoje=_u(I.filter(i=>i.status==='prazo'&&i.prazo===t)),pzAtr=_u(I.filter(i=>i.status==='prazo'&&i.prazo<t)).sort((a,b)=>a.prazo.localeCompare(b.prazo)),pz7=_u(I.filter(i=>i.status==='prazo'&&i.prazo>t&&i.prazo<=a7)).sort((a,b)=>a.prazo.localeCompare(b.prazo));
-  const tfHoje=TT.filter(x=>!x.feito&&x.data===t),tfAtr=TT.filter(x=>!x.feito&&x.data<t);
+  const embHoje=TT.filter(x=>!x.feito&&x.tipo==='embargos'&&x.data===t),tfHoje=TT.filter(x=>!x.feito&&x.data===t),tfAtr=TT.filter(x=>!x.feito&&x.data<t);
   const novas=I.filter(i=>i.status==='nova'&&i.data_disp>=addD(t,-7));
   const ev=AG.filter(e=>{const d=String(e.inicio).slice(0,10);return d>=t&&d<=a7}).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
   const A=CB.filter(b=>typeof ativa==='function'?ativa(b):true);const m=t.slice(0,7);
@@ -1228,7 +1228,7 @@ function homeRender(){
   </header>
   <div class="body">
     <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}
-${qa('clientes','cli','Clientes')}${qa('vhoje','alarm','Vencem hoje','',pzHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
+${qa('clientes','cli','Clientes')}${qa('vhoje','alarm','Vencem hoje','',pzHoje.length+embHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
 ${qa('intim','int','Intimações','',novas.length)}${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}
 ${qa('leads','lead','Leads','',ld.length)}${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')}
 ${qa('relatorios','rel','Relatórios')}${qa('mais','more','Mais opções')}</div>
@@ -1242,8 +1242,8 @@ ${qa('relatorios','rel','Relatórios')}${qa('mais','more','Mais opções')}</div
     else if(q==='intim')ir('intimacoes');else if(q==='prazos')ir('calendario');
     else if(q==='trabalhar')$('tBtn').click();else if(q==='atualizar'){$('uBtn').click();b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),20000)}
     else if(q==='novo'){$('novo').click()}else if(q==='mais'){abrirMais()}
-    else if(q==='vhoje'){const L=pzHoje.map(i=>`<li><span class="pill red">hoje</span><div class="rt"><b>${i.cliente_id?`<a href="#" data-hc="${esc(i.cliente_id)}">${esc(nomeCli(i.cliente_id)||'cliente')}</a>`:esc(i.processo_mask||'')}</b><small>${esc(i.processo_mask||'')}${i.o_que_fazer||i.prazo_obs?' · '+esc((i.o_que_fazer||i.prazo_obs).slice(0,160)):''}</small></div></li>`).join('');
-      $('shBody').innerHTML=`<h3>Vencem hoje</h3><p class="msub">${fmtD(t)} · ${pzHoje.length} ${pzHoje.length===1?'prazo':'prazos'}</p>${L?`<ul class="rl">${L}</ul>`:vz('Nenhum prazo vence hoje.')}<div class="msep"></div><button class="mi" data-m="calendario"><span class="mic">${ic('cal')}</span><span class="mt"><b>Ver todos os prazos e tarefas</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');
+    else if(q==='vhoje'){const L=pzHoje.map(i=>`<li><span class="pill red">hoje</span><div class="rt"><b>${i.cliente_id?`<a href="#" data-hc="${esc(i.cliente_id)}">${esc(nomeCli(i.cliente_id)||'cliente')}</a>`:esc(i.processo_mask||'')}</b><small>${esc(i.processo_mask||'')}${i.o_que_fazer||i.prazo_obs?' · '+esc((i.o_que_fazer||i.prazo_obs).slice(0,160)):''}</small></div></li>`).join('')+embHoje.map(x=>`<li><span class="pill red">ED</span><div class="rt"><b>${x.cliente_id?`<a href="#" data-hc="${esc(x.cliente_id)}">${esc(nomeCli(x.cliente_id)||'cliente')}</a>`:esc(x.processo||'')}</b><small>${esc(x.processo||'')} · Embargos de declaração: conferir omissão, contradição, obscuridade ou erro material</small></div></li>`).join('');const nV=pzHoje.length+embHoje.length;
+      $('shBody').innerHTML=`<h3>Vencem hoje</h3><p class="msub">${fmtD(t)} · ${nV} ${nV===1?'prazo':'prazos'}</p>${L?`<ul class="rl">${L}</ul>`:vz('Nenhum prazo vence hoje.')}<div class="msep"></div><button class="mi" data-m="calendario"><span class="mic">${ic('cal')}</span><span class="mt"><b>Ver todos os prazos e tarefas</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');
       $('shBody').onclick=e=>{const a=e.target.closest('[data-hc]');if(a){e.preventDefault();$('sheet').classList.remove('on');open(a.dataset.hc);return}if(e.target.closest('[data-m="calendario"]'))ir('calendario')}}
     else if(q==='whats'){$('shBody').innerHTML=`<h3>WhatsApp</h3>${waHtml}<div class="msep"></div><button class="mi" data-m="#wa"><span class="mic">${ic('sync')}</span><span class="mt"><b>Sincronizar agora</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');$('shBody').onclick=e=>{if(e.target.closest('[data-m="#wa"]')){$('sheet').classList.remove('on');$('wBtn').click()}}}
     else ir(q)});
@@ -1279,7 +1279,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-12';
+const APP_VER='2026-12-09-13';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
