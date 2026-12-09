@@ -91,6 +91,10 @@ button{cursor:pointer}
   <button class="btn" id="fBtn">Financeiro</button>
   <button class="btn pri" id="cBtn">Calendário e tarefas <span class="ibadge" id="cBadge" style="display:none"></span></button>
   <button class="btn" id="aBtn">Agenda</button>
+  <button class="btn" id="pBtn">Processos</button>
+  <button class="btn" id="lBtn">Leads</button>
+  <button class="btn" id="kBtn">Calculadora de prazos</button>
+  <button class="btn" id="rBtn">Relatórios</button>
   <button class="btn" id="wBtn" title="Pede uma nova leitura dos grupos de WhatsApp">Sincronizar WhatsApp</button><span class="hint" id="wUlt" style="font-size:12px;max-width:260px;line-height:1.25"></span>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
@@ -174,6 +178,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <h3>Processos</h3>
     <div id="procs"></div>
     <button type="button" class="btn" id="addProc">+ Adicionar processo</button>
+    <h3>Fichas dos processos</h3>
+    <div id="cpBox"></div>
     <h3>Grupo no WhatsApp</h3>
     <div id="cwBox"></div>
     <div class="grid">
@@ -185,6 +191,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <button type="button" class="btn" id="copiar">Copiar descrição padronizada</button>
     <h3>Arquivos do cliente</h3>
     <div id="arqBox" class="arq"></div>
+    <h3>Documentos no Drive</h3>
+    <div id="cdBox"></div>
     <label style="margin-top:10px">Link da pasta no Google Drive<input id="e_drive" placeholder="Cole aqui o link da pasta do cliente no Drive"></label>
     <h3>Próximos compromissos (Google Agenda)</h3>
     <div id="caBox"></div>
@@ -250,6 +258,13 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
 .ibtn .bd{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:6px;padding:0 5px;text-align:center}
 .ci{font-size:13px;border-top:1px solid var(--line);padding:6px 0}
 .ci .sm{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.teor{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--br2);font-size:13px;line-height:1.45}
+.kan{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto;padding-bottom:20px}
+.kcol{background:var(--br2);border-radius:10px;padding:8px;min-height:120px}.kcol h4{font-size:13px;margin:2px 4px 8px;color:var(--mute);font-weight:normal;text-transform:uppercase}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:13px}.kc:hover{border-color:var(--br)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;padding:0 20px 40px}.rgrid h3{font-size:15px;margin:10px 0 6px}
+.kform{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:14px 20px;align-items:end}
+.kform input,.kform select{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:15px;background:var(--card);width:100%}
 </style>
 <section class="ip" id="ip" aria-label="Intimações e prazos">
   <div class="ph"><h2>Intimações e prazos</h2><span class="hint" id="iUlt"></span><button class="btn" id="iBuscar">Buscar no DJEN agora</button><button class="btn" id="iFechar">Fechar</button></div>
@@ -280,9 +295,35 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
   <div class="calwrap"><div><div class="calg" id="cGrid"></div><p class="hint" style="margin:6px 2px">Vermelho: prazos que vencem no dia. Dourado: tarefas pendentes. Cinza: compromissos da agenda. Tarefas "Preparar" caem 2 dias úteis antes de cada prazo; "Protocolar", no dia.</p></div><div id="cDia"></div></div>
 </section>
 <section class="ip" id="ap" aria-label="Agenda">
-  <div class="ph"><h2>Agenda</h2><span class="hint" id="aUlt"></span><a class="btn" href="https://calendar.google.com/calendar/r/agenda" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn" id="aFechar">Fechar</button></div>
+  <div class="ph"><h2>Agenda</h2><span class="hint" id="aUlt"></span><button class="btn" id="aIcalBtn">Ligar leitura em tempo real</button><a class="btn" href="https://calendar.google.com/calendar/r/agenda" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn" id="aFechar">Fechar</button></div>
+  <div class="cfg" id="aIcal" style="display:none"><b>Leitura da Google Agenda em tempo real</b><p class="hint">Na Google Agenda (computador), abra Configurações, clique no seu calendário andrevartuli@gmail.com, desça até "Endereço secreto no formato iCal" e copie. Cole aqui. O programa passa a reler a agenda a cada 10 minutos. O endereço fica guardado criptografado no banco e só serve para leitura.</p><input type="password" id="aIcalUrl" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off"> <button class="btn pri" id="aIcalSalvar">Salvar</button></div>
   <p class="hint" style="margin:8px 20px">Prazos, audiências, sessões e júris da Google Agenda (andrevartuli@gmail.com) ligados aos processos. Compromissos pessoais não aparecem aqui.</p>
   <div class="ilist" id="aList"></div>
+</section>
+<section class="ip" id="pp" aria-label="Processos">
+  <div class="ph"><h2>Processos</h2><input type="search" id="pq" placeholder="Filtrar por número, cliente, órgão, fase…" style="flex:1 1 260px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px"><button class="btn" id="pFechar">Fechar</button></div>
+  <div class="tabs" id="pTabs"></div>
+  <div class="ilist" id="pList"></div>
+</section>
+<section class="ip" id="lp" aria-label="Leads e propostas">
+  <div class="ph"><h2>Leads e propostas</h2><input type="search" id="lq" placeholder="Filtrar…" style="flex:1 1 220px;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px"><button class="btn pri" id="lNovo">+ Novo lead</button><button class="btn" id="lFechar">Fechar</button></div>
+  <div class="cards" id="lCards"></div>
+  <div class="ilist" id="lList"></div>
+</section>
+<section class="ip" id="kp" aria-label="Calculadora de prazos">
+  <div class="ph"><h2>Calculadora de prazos</h2><button class="btn" id="kFechar">Fechar</button></div>
+  <div class="kform">
+    <label>Disponibilização no DJEN<input type="date" id="k_disp"></label>
+    <label>Prazo (dias)<input type="number" id="k_dias" min="1" max="365" value="5"></label>
+    <label>Contagem<select id="k_reg"><option value="corridos">CPP: dias corridos</option><option value="uteis">CPC, JEC ou CLT: dias úteis</option></select></label>
+    <label>Comarca<select id="k_com"><option>Belo Horizonte</option><option>Outra comarca de MG</option><option>Outro estado</option></select></label>
+    <label style="display:flex;flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="k_preso" style="width:auto;height:auto"> Réu preso, Maria da Penha ou medida urgente (sem suspensão no recesso)</label>
+  </div>
+  <div class="ilist" id="kOut"></div>
+</section>
+<section class="ip" id="rp" aria-label="Relatórios">
+  <div class="ph"><h2>Relatórios</h2><select id="r_per" style="height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card)"><option value="mes">Este mês</option><option value="3m">Últimos 3 meses</option><option value="12m">Últimos 12 meses</option></select><button class="btn" id="rFechar">Fechar</button></div>
+  <div class="ilist" id="rOut"></div>
 </section>
 <section class="ip" id="fp" aria-label="Financeiro">
   <div class="ph"><h2>Financeiro</h2><span class="hint" id="fUlt"></span><button class="btn" id="fSync">Sincronizar agora</button><button class="btn" id="fChaveBtn">Chave do Asaas</button><button class="btn" id="zChaveBtn">Token da ZapSign</button><button class="btn" id="fFechar">Fechar</button></div>
@@ -424,7 +465,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);waCliente(cur);agCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);waCliente(cur);agCliente(cur);driveCliente(cur);procCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -513,7 +554,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();carregarTarefas();carregarTrab();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();carregarTarefas();carregarTrab();carregarV2();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -594,6 +635,7 @@ function iRender(){
     return `<div class="it ${i.status==='nova'?'nova':''}" data-id="${i.id}">
       <div class="l1"><b>${fmtD(i.data_disp)}</b><span>${esc(i.tribunal||'')}</span><span>${esc(i.tipo_documento||i.tipo_comunicacao||'')}</span>${cli}${i.status==='nova'?'<span class="chip nova">Nova</span>':''}${chipPrazo(i)}</div>
       <div class="l2">${esc(i.processo_mask||i.processo||'')} · ${esc(i.orgao||'')}${i.classe?' · '+esc(i.classe):''}${i.resp?' · Resp.: '+esc(i.resp):''}${i.prazo_obs?' · '+esc(i.prazo_obs):''}</div>
+      ${teorHTML(i)}
       <details><summary>Ver texto da intimação</summary><div class="tx">${esc(txtLimpo(i.texto))}</div></details>
       <div class="ac">
         <label>Prazo (dias)<input type="number" min="1" max="365" class="pD" style="width:80px" value="${crim?5:15}"></label>
@@ -643,7 +685,7 @@ $('iBuscar').onclick=async()=>{const b=$('iBuscar');b.disabled=true;b.textConten
   try{const r=await SB.rpc('djen_buscar',{p_dias:5});if(r.error)throw r.error;await new Promise(x=>setTimeout(x,12000));const p=await SB.rpc('djen_processar');if(p.error)throw p.error;await carregarIntim();iRender();render();toast('Busca concluída: '+(p.data||0)+' intimação(ões) nova(s)')}
   catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Buscar no DJEN agora'};
 function intimCliente(c){const box=$('ciBox');if(!box)return;const L=intim.filter(i=>c&&i.cliente_id===c.id).slice(0,10);
-  box.innerHTML=L.length?L.map(i=>`<div class="ci"><b>${fmtD(i.data_disp)}</b> · ${esc(i.tribunal||'')} · ${esc(i.tipo_documento||i.tipo_comunicacao||'')} · ${esc(i.processo_mask||'')} ${i.status==='nova'?'<span class="chip nova">Nova</span>':''} ${chipPrazo(i)}</div>`).join('')+'<button type="button" class="btn" id="ciVer" style="margin-top:6px">Abrir intimações deste cliente</button>':'<p class="hint">Nenhuma intimação no DJEN para este cliente nos últimos 30 dias.</p>';
+  box.innerHTML=L.length?L.map(i=>`<div class="ci"><b>${fmtD(i.data_disp)}</b> · ${esc(i.tribunal||'')} · ${esc(i.tipo_documento||i.tipo_comunicacao||'')} · ${esc(i.processo_mask||'')} ${i.status==='nova'?'<span class="chip nova">Nova</span>':''} ${chipPrazo(i)}${teorHTML(i)}</div>`).join('')+'<button type="button" class="btn" id="ciVer" style="margin-top:6px">Abrir intimações deste cliente</button>':'<p class="hint">Nenhuma intimação no DJEN para este cliente nos últimos 30 dias.</p>';
   const v=$('ciVer');if(v)v.onclick=()=>{close();iTab='todas';$('iq').value=c.nome;iRender();$('ip').classList.add('on')}}
 
 /* ---------- movimentações do DataJud ---------- */
@@ -687,7 +729,7 @@ function fResumo(){const t=today(),m=t.slice(0,7),d30=dISO(new Date(Date.now()+3
 function fRender(){
   const r=fResumo();
   $('fCards').innerHTML=`<div class="card ok"><div class="v">${brl(r.receb)}</div><div class="t">Recebido neste mês</div></div><div class="card"><div class="v">${brl(r.mes)}</div><div class="t">Ainda a receber neste mês</div></div><div class="card"><div class="v">${brl(r.prox)}</div><div class="t">A vencer nos próximos 30 dias</div></div><div class="card red"><div class="v">${brl(r.venc)}</div><div class="t">Vencido (${r.nVenc} cobrança(s))</div></div>`;
-  const zNovos=zNovosL().length;const nm={vencidas:'Vencidas',avencer:'A vencer (30 dias)',recebidas:'Recebidas no mês',clientes:'Por cliente',contratos:'Contratos',zapsign:'ZapSign'+(zNovos?' ('+zNovos+' novo'+(zNovos>1?'s':'')+')':''),semcli:'Asaas sem cliente',todas:'Todas as cobranças'};
+  const zNovos=zNovosL().length;const nm={vencidas:'Vencidas',avencer:'A vencer (30 dias)',recebidas:'Recebidas no mês',clientes:'Por cliente',contratos:'Contratos',zapsign:'ZapSign'+(zNovos?' ('+zNovos+' novo'+(zNovos>1?'s':'')+')':''),semcli:'Asaas sem cliente',todas:'Todas as cobranças',...FEXTRA};
   $('fTabs').innerHTML=Object.keys(nm).map(k=>`<button data-t="${k}" class="${k===fTab?'on':''}">${nm[k]}</button>`).join('');
   const q=norm($('fq').value||'').trim().split(/\s+/).filter(Boolean);const bate=s=>!q.length||q.every(w=>norm(s).includes(w));
   const t=today(),m=t.slice(0,7),d30=dISO(new Date(Date.now()+30*864e5));
@@ -695,7 +737,8 @@ function fRender(){
   const tabCob=L=>L.length?`<table class="ft"><tr><th>Vencimento</th><th>Cliente</th><th>Forma</th><th>Situação</th><th class="r">Valor</th><th></th></tr>${L.map(linhaCob).join('')}<tr><th colspan="4">Total (${L.length})</th><th class="r">${brl(L.reduce((s,b)=>s+(Number(b.valor)||0),0))}</th><th></th></tr></table>`:'<p class="hint">Nada aqui.</p>';
   const A=cobr.filter(ativa).filter(b=>bate([nomeCli(b.cliente_id),nomeAs(b.asaas_cliente),b.descricao].join(' ')));
   let h='';
-  if(!cobr.length&&fTab!=='contratos'&&fTab!=='zapsign')h='<p class="hint">Nenhuma cobrança carregada ainda. Ligue o Asaas com a chave da API (botão "Chave do Asaas").</p>';
+  if(FEXTRA[fTab])h=fExtra(fTab,bate);
+  else if(!cobr.length&&fTab!=='contratos'&&fTab!=='zapsign')h='<p class="hint">Nenhuma cobrança carregada ainda. Ligue o Asaas com a chave da API (botão "Chave do Asaas").</p>';
   else if(fTab==='vencidas')h=tabCob(A.filter(b=>b.status==='OVERDUE').sort((a,b)=>a.vencimento.localeCompare(b.vencimento)));
   else if(fTab==='avencer')h=tabCob(A.filter(b=>b.status==='PENDING'&&b.vencimento<=d30).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)));
   else if(fTab==='recebidas')h=tabCob(A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||'')));
@@ -709,7 +752,7 @@ function fRender(){
     h=`<table class="ft"><tr><th>Cliente</th><th class="r">Contratado</th><th class="r">Recebido</th><th class="r">A vencer</th><th class="r">Vencido</th></tr>${L.map(o=>`<tr class="click" data-cli="${esc(o.cli||'')}"><td>${esc(o.nome)}</td><td class="r">${o.ct?brl(o.ct):''}</td><td class="r">${brl(o.pago)}</td><td class="r">${brl(o.aberto)}</td><td class="r" style="${o.venc?'color:var(--red);font-weight:bold':''}">${brl(o.venc)}</td></tr>`).join('')}</table>`}
   else if(fTab==='contratos'){const L=contr.filter(c=>bate([nomeCli(c.cliente_id),c.contratante,c.objeto].join(' ')));
     h=`<button class="btn pri" id="ctNovo" style="margin-bottom:10px">+ Novo contrato</button><div id="ctForm"></div>`+(L.length?`<table class="ft"><tr><th>Data</th><th>Cliente</th><th>Objeto</th><th class="r">Total</th><th>Pagamento</th><th>Êxito</th><th>Situação</th></tr>${L.map(c=>`<tr class="click" data-ct="${c.id}"><td>${fmtD(c.data)}</td><td>${esc(nomeCli(c.cliente_id)||'')}${c.contratante?'<span class="sm" style="display:block;font-size:12px;color:var(--mute)">Contratante: '+esc(c.contratante)+'</span>':''}</td><td>${esc(c.objeto||'')}</td><td class="r">${c.valor_total?brl(c.valor_total):''}</td><td>${[c.entrada?'entrada '+brl(c.entrada):'',c.parcelas?c.parcelas+'x '+(c.valor_parcela?brl(c.valor_parcela):''):'',c.mensal?brl(c.mensal)+'/mês':'',c.primeiro_venc?'1º venc. '+fmtD(c.primeiro_venc):''].filter(Boolean).join(' · ')}</td><td>${esc(c.exito||'')}</td><td>${esc(c.status)}</td></tr>`).join('')}</table>`:'<p class="hint">Nenhum contrato cadastrado.</p>')}
-  $('fList').innerHTML=h;
+  $('fList').innerHTML=h;fExtraBind();
   const cn=$('ctNovo');if(cn)cn.onclick=()=>ctAbrir(null);
 }
 const ZST={signed:'Assinado',pending:'Aguardando assinatura',refused:'Recusado'};
@@ -775,7 +818,7 @@ function cRender(){const t=today();if(!cMes)cMes=t.slice(0,7);if(!cSel)cSel=t;
   $('cGrid').innerHTML=h;cDiaRender()}
 function cDiaRender(){const d=cSel,t=today();const dd=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
   const P=prazosDia(d),T=tarefasDia(d),E=eventosDia(d);const atras=d===t?tarefas.filter(x=>!x.feito&&x.data<t):[];
-  const linhaT=x=>`<div class="tfi${x.feito?' ok':''}"><input type="checkbox" data-tf="${x.id}" ${x.feito?'checked':''}><div><div class="tt">${esc(x.titulo)}</div><div class="hint">${[x.processo,x.cliente_id?'<a href="#" data-tcli="'+esc(x.cliente_id)+'">'+esc(nomeCli(x.cliente_id)||'')+'</a>':'',x.resp?'resp. '+esc(x.resp):'',x.feito&&x.feito_por?'feita por '+esc(x.feito_por):'',x.data<t&&!x.feito?'<b style="color:var(--red)">atrasada desde '+fmtD(x.data)+'</b>':''].filter(Boolean).join(' · ')}</div>${x.detalhe?'<div class="hint" style="font-size:12px">'+esc(x.detalhe)+'</div>':''}</div>${x.tipo==='manual'?`<button class="btn" data-tfdel="${x.id}" style="margin-left:auto;padding:2px 8px">×</button>`:''}</div>`;
+  const linhaT=x=>`<div class="tfi${x.feito?' ok':''}"><input type="checkbox" data-tf="${x.id}" ${x.feito?'checked':''}><div><div class="tt">${esc(x.titulo)}</div><div class="hint">${[x.processo,x.cliente_id?'<a href="#" data-tcli="'+esc(x.cliente_id)+'">'+esc(nomeCli(x.cliente_id)||'')+'</a>':'',x.resp?'resp. '+esc(x.resp):'',x.feito&&x.feito_por?'feita por '+esc(x.feito_por):'',x.data<t&&!x.feito?'<b style="color:var(--red)">atrasada desde '+fmtD(x.data)+'</b>':'',!x.feito&&x.data>=t?'<a target="_blank" rel="noopener" href="'+gcalLink(x.titulo,x.data,(x.processo||'')+' '+(x.detalhe||''))+'">pôr na Google Agenda</a>':''].filter(Boolean).join(' · ')}</div>${x.detalhe?'<div class="hint" style="font-size:12px">'+esc(x.detalhe)+'</div>':''}</div>${x.tipo==='manual'?`<button class="btn" data-tfdel="${x.id}" style="margin-left:auto;padding:2px 8px">×</button>`:''}</div>`;
   const opts='<option value="">Cliente (opcional)…</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
   $('cDia').innerHTML=`<h3 style="margin:0 0 6px">${dd.charAt(0).toUpperCase()+dd.slice(1)}</h3>`
    +(atras.length?`<h3 style="color:var(--red);margin:10px 0 2px">Atrasadas (${atras.length})</h3>${atras.map(linhaT).join('')}`:'')
@@ -842,7 +885,7 @@ function tStatus(){const el=$('tUlt');if(!el)return;const run=tsync.find(x=>x.st
   if(!run&&!ped&&feito&&feito.resumo)t+='<br>'+esc(feito.resumo).slice(0,160);
   el.innerHTML=t;const b=$('tBtn');if(b){b.disabled=!!(run||ped);b.textContent=run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar'}}
 async function atualizarTela(silencioso){try{all=await baixarTudo();render()}catch(e){}
-  await Promise.allSettled([carregarIntim(),carregarMovNovos(),carregarFin(),carregarWa(),carregarAg(),carregarTarefas(),carregarTrab()]);
+  await Promise.allSettled([carregarIntim(),carregarMovNovos(),carregarFin(),carregarWa(),carregarAg(),carregarTarefas(),carregarTrab(),carregarV2()]);
   try{iRender()}catch(e){}if(!silencioso)toast('Tela atualizada')}
 async function atualizarNuvem(rot){const W=ms=>new Promise(x=>setTimeout(x,ms));let novas=0;
   rot('Buscando no DJEN…');try{await SB.rpc('djen_buscar',{p_dias:5})}catch(e){}
@@ -858,6 +901,230 @@ $('tBtn').onclick=async()=>{const b=$('tBtn');b.disabled=true;b.textContent='Ped
   try{await SB.rpc('whatsapp_pedir',{p_por:quem})}catch(e){}
   await carregarTrab();await carregarWa();toast('Rotina do dia pedida. Já vou atualizando DJEN, Asaas e ZapSign; o Claude assume tribunais, agenda e tarefas na próxima rodada.');
   const u=$('uBtn');u.disabled=true;try{await atualizarNuvem(t=>u.textContent=t);await atualizarTela(true)}catch(e){}u.disabled=false;u.textContent='Atualizar tudo'};
+
+/* ===== v2: processos, leads, drive, calculadora, agenda iCal, financeiro completo, relatórios ===== */
+let procs2=[],leads=[],feriados=[],despesas=[],dativos=[],v2Canal=null;
+const SITP=['ativo','renunciado','encerrado','só audiência','suspenso'];
+const LST=[['novo','Novos'],['conversa','Em conversa'],['proposta','Proposta enviada'],['contrato','Contrato enviado'],['fechado','Fechados'],['perdido','Perdidos']];
+const v2Get=async(t,ord,asc)=>{let out=[],de=0;while(true){const r=await SB.from(t).select('*').order(ord,{ascending:!!asc}).range(de,de+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if(!r.data||r.data.length<1000)break;de+=1000}return out};
+async function carregarV2(){
+  const res=await Promise.allSettled([v2Get('processos','atualizado_em'),v2Get('leads','atualizado_em'),v2Get('feriados','data',true),v2Get('despesas','data'),v2Get('honorarios_dativo','criado_em')]);
+  const pick=(i,d)=>res[i].status==='fulfilled'?res[i].value:d;
+  procs2=pick(0,procs2);leads=pick(1,leads);feriados=pick(2,feriados);despesas=pick(3,despesas);dativos=pick(4,dativos);
+  if(!v2Canal){v2Canal=SB.channel('v2');for(const t of ['processos','leads','despesas','honorarios_dativo'])v2Canal.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{clearTimeout(carregarV2.t);carregarV2.t=setTimeout(carregarV2,1500)});v2Canal.subscribe()}
+  v2Refresh();
+}
+function v2Refresh(){try{if($('pp').classList.contains('on'))pRender();if($('lp').classList.contains('on'))lRender();if($('rp').classList.contains('on'))rRender();if($('fp').classList.contains('on'))fRender();if(cur){procCliente(cur)}}catch(e){console.warn(e)}}
+const optCli=(sel)=>'<option value="">(sem cliente)</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.nome)}${c.num?' ('+c.num+')':''}</option>`).join('');
+const v2Salvar=async(t,obj,keyCol)=>{obj.atualizado_por=quem;let r;if(obj[keyCol]!=null&&obj[keyCol]!=='')r=await SB.from(t).upsert(obj);else{delete obj[keyCol];r=await SB.from(t).insert(obj)}if(r.error){toast('Não salvou: '+r.error.message);return false}toast('Salvo');await carregarV2();return true};
+
+/* ---------- 2. teor das intimações ---------- */
+const teorHTML=i=>(i.teor_resumo||i.o_que_fazer)?`<div class="teor">${i.teor_resumo?'<div><b>Teor:</b> '+esc(i.teor_resumo)+'</div>':''}${i.o_que_fazer?'<div><b>O que fazer:</b> '+esc(i.o_que_fazer)+'</div>':''}${i.teor_lido_em?'<div class="hint" style="font-size:11px">lido em '+fmtDH(i.teor_lido_em)+'</div>':''}</div>`:'';
+
+/* ---------- 3. processos ---------- */
+let pSel=null,pFil='ativo';
+const pNorm=s=>String(s||'').replace(/\D/g,'');
+function pDados(p){const k=pNorm(p.processo);const I=intim.filter(i=>pNorm(i.processo_mask||i.processo)===k);const T=(typeof tarefas!=='undefined'?tarefas:[]).filter(t=>pNorm(t.processo)===k);const E=(typeof agev!=='undefined'?agev:[]).filter(e=>pNorm(e.processo)===k);return {I,T,E}}
+function pRender(){
+  const q=norm($('pq').value||'').trim().split(/\s+/).filter(Boolean);const bate=s=>!q.length||q.every(w=>norm(s).includes(w));
+  const cnt={};for(const s of ['todos',...SITP])cnt[s]=s==='todos'?procs2.length:procs2.filter(p=>p.situacao===s).length;
+  $('pTabs').innerHTML=['ativo','renunciado','encerrado','só audiência','suspenso','todos'].map(k=>`<button data-t="${k}" class="${k===pFil?'on':''}">${k[0].toUpperCase()+k.slice(1)} (${cnt[k]||0})</button>`).join('');
+  if(pSel){pDetalhe();return}
+  const t=today();
+  const L=procs2.filter(p=>pFil==='todos'||p.situacao===pFil).filter(p=>bate([p.processo,nomeCli(p.cliente_id),p.orgao,p.sistema,p.atuacao,p.fase,p.proxima,p.obs,p.parte_contraria].join(' ')))
+    .map(p=>({p,abertos:intim.filter(i=>i.status==='prazo'&&pNorm(i.processo_mask)===pNorm(p.processo)&&i.prazo>=t).sort((a,b)=>a.prazo.localeCompare(b.prazo))}))
+    .sort((a,b)=>((a.abertos[0]||{}).prazo||a.p.proxima_data||'9999').localeCompare((b.abertos[0]||{}).prazo||b.p.proxima_data||'9999'));
+  $('pList').innerHTML=`<button class="btn pri" id="pNovo" style="margin-bottom:10px">+ Novo processo</button>`+(L.length?`<table class="ft"><tr><th>Processo</th><th>Cliente</th><th>Sistema / órgão</th><th>Atuação</th><th>Próximo prazo ou providência</th><th>Situação</th></tr>${L.slice(0,600).map(({p,abertos})=>`<tr class="click" data-p="${esc(p.processo)}"><td style="white-space:nowrap">${esc(p.processo)}</td><td>${esc(nomeCli(p.cliente_id)||'')}</td><td>${esc(p.sistema||'')}<span class="sm" style="display:block;font-size:12px;color:var(--mute)">${esc(p.orgao||'')}</span></td><td>${esc(p.atuacao||'')}</td><td>${abertos.length?'<span class="chip '+(abertos[0].prazo<=t?'urg':'prazo')+'">'+fmtD(abertos[0].prazo)+'</span> '+esc((abertos[0].prazo_obs||'').slice(0,90)):''}${p.proxima?'<span class="sm" style="display:block;font-size:12px">'+(p.proxima_data?fmtD(p.proxima_data)+': ':'')+esc(p.proxima)+'</span>':''}</td><td>${esc(p.situacao)}</td></tr>`).join('')}</table>`:'<p class="hint">Nenhum processo aqui.</p>');
+  $('pNovo').onclick=()=>{pSel='__novo';pDetalhe()};
+}
+function pDetalhe(){
+  const novo=pSel==='__novo';const p=novo?{processo:'',situacao:'ativo'}:procs2.find(x=>x.processo===pSel)||{processo:pSel,situacao:'ativo'};
+  const {I,T,E}=novo?{I:[],T:[],E:[]}:pDados(p);
+  const f=(id,lab,v,tp)=>`<label>${lab}<input id="${id}" ${tp?'type="'+tp+'"':''} value="${esc(v||'')}"></label>`;
+  $('pList').innerHTML=`<button class="btn" id="pVolta" style="margin-bottom:10px">‹ Voltar à lista</button>
+  <div class="ctf">
+    ${f('pp_proc','Número do processo',p.processo)}
+    <label>Cliente<select id="pp_cli">${optCli(p.cliente_id)}</select></label>
+    ${f('pp_sis','Sistema',p.sistema)}${f('pp_org','Órgão / vara',p.orgao)}${f('pp_cls','Classe',p.classe)}
+    <label>Atuação<select id="pp_atu">${['','defesa constituída','defensor dativo','assistente de acusação','autor','réu','parte (André)','curador especial'].map(o=>`<option ${o===(p.atuacao||'')?'selected':''}>${o}</option>`).join('')}</select></label>
+    <label>Situação<select id="pp_sit">${SITP.map(o=>`<option ${o===p.situacao?'selected':''}>${o}</option>`).join('')}</select></label>
+    ${f('pp_pc','Parte contrária',p.parte_contraria)}${f('pp_adv','Advogado da parte contrária',p.adv_contrario)}
+    <label class="w2">Fase atual<input id="pp_fase" value="${esc(p.fase||'')}"></label>
+    <label class="w2">Próxima providência<input id="pp_prox" value="${esc(p.proxima||'')}"></label>
+    ${f('pp_pd','Data da providência',p.proxima_data,'date')}
+    <label class="w2">Observações<textarea id="pp_obs" rows="3">${esc(p.obs||'')}</textarea></label>
+    <div class="w2" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="pp_salvar">Salvar processo</button>${p.cliente_id?`<button class="btn" id="pp_ficha">Abrir ficha do cliente</button>`:''}<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('"'+(p.processo||'')+'"')}">Pesquisar o número</a></div>
+    ${p.atualizado_em?`<p class="hint w2">Atualizado em ${fmtDH(p.atualizado_em)}${p.atualizado_por?' por '+esc(p.atualizado_por):''}</p>`:''}
+  </div>
+  ${novo?'':`<h3 style="margin:14px 0 6px">Intimações (${I.length})</h3>${I.length?I.slice(0,40).map(i=>`<div class="ci"><b>${fmtD(i.data_disp)}</b> · ${esc(i.tribunal||'')} · ${esc(i.tipo_documento||'')} ${chipPrazo(i)} <span class="hint">${esc(i.status)}</span>${i.prazo_obs?'<span class="sm">'+esc(i.prazo_obs)+'</span>':''}${teorHTML(i)}<details><summary>Texto</summary><div class="tx">${esc(txtLimpo(i.texto))}</div></details></div>`).join(''):'<p class="hint">Nenhuma.</p>'}
+  <h3 style="margin:14px 0 6px">Tarefas (${T.length})</h3>${T.length?T.map(x=>`<div class="ci">${fmtD(x.data)} · ${esc(x.titulo)} ${x.feito?'<span class="chip ok">feita</span>':''}${x.detalhe?'<span class="sm">'+esc(x.detalhe)+'</span>':''}</div>`).join(''):'<p class="hint">Nenhuma.</p>'}
+  <h3 style="margin:14px 0 6px">Agenda (${E.length})</h3>${E.length?E.map(e=>`<div class="ci">${e.dia_todo?fmtD(String(e.inicio).slice(0,10)):fmtDH(e.inicio)} · ${esc(e.titulo||'')}${e.local?' · '+esc(e.local):''}</div>`).join(''):'<p class="hint">Nenhum compromisso.</p>'}
+  <h3 style="margin:14px 0 6px">Movimentações (DataJud)</h3><div id="pp_mov" class="hint">carregando…</div>`}`;
+  $('pVolta').onclick=()=>{pSel=null;pRender()};
+  if($('pp_ficha'))$('pp_ficha').onclick=()=>{$('pp').classList.remove('on');open(p.cliente_id)};
+  $('pp_salvar').onclick=async()=>{const num=$('pp_proc').value.trim();if(!num){toast('Informe o número do processo');return}
+    const o={processo:num,cliente_id:$('pp_cli').value||null,sistema:$('pp_sis').value||null,orgao:$('pp_org').value||null,classe:$('pp_cls').value||null,atuacao:$('pp_atu').value||null,situacao:$('pp_sit').value,parte_contraria:$('pp_pc').value||null,adv_contrario:$('pp_adv').value||null,fase:$('pp_fase').value||null,proxima:$('pp_prox').value||null,proxima_data:$('pp_pd').value||null,obs:$('pp_obs').value||null,atualizado_em:new Date().toISOString(),atualizado_por:quem};
+    const r=await SB.from('processos').upsert(o);if(r.error){toast('Não salvou: '+r.error.message);return}toast('Processo salvo');pSel=num;await carregarV2()};
+  if(!novo){(async()=>{try{const r=await SB.from('movimentos').select('*').eq('processo',pNorm(p.processo)).order('data',{ascending:false}).limit(30);const M=(r.data||[]);$('pp_mov').innerHTML=M.length?M.map(m=>`<div class="ci">${fmtDH(m.data)} · ${esc(m.nome||'')}${m.complemento?' · '+esc(m.complemento):''}</div>`).join(''):'Nenhuma movimentação do DataJud para este número.'}catch(e){$('pp_mov').textContent='Sem acesso às movimentações.'}})()}
+}
+function procCliente(c){const box=$('cpBox');if(!box)return;if(!c){box.innerHTML='';return}const L=procs2.filter(p=>p.cliente_id===c.id);
+  box.innerHTML=L.length?L.map(p=>`<div class="ci"><a href="#" data-pabre="${esc(p.processo)}"><b>${esc(p.processo)}</b></a> · ${esc(p.sistema||'')} · ${esc(p.atuacao||'')} · <span class="${p.situacao==='ativo'?'':'chip prox'}">${esc(p.situacao)}</span>${p.proxima?'<span class="sm">Próxima: '+(p.proxima_data?fmtD(p.proxima_data)+', ':'')+esc(p.proxima)+'</span>':''}${p.obs?'<span class="sm">'+esc(p.obs)+'</span>':''}</div>`).join(''):'<p class="hint">Nenhum processo com ficha própria ainda.</p>'}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-pabre]');if(!a)return;e.preventDefault();pSel=a.dataset.pabre;$('pp').classList.add('on');pRender()});
+
+/* ---------- 4. documentos do Drive ---------- */
+async function driveCliente(c){const box=$('cdBox');if(!box)return;if(!c){box.innerHTML='';return}box.innerHTML='<p class="hint">carregando…</p>';
+  try{const r=await SB.from('drive_docs').select('*').eq('cliente_id',c.id).order('modificado',{ascending:false}).limit(400);if(r.error)throw r.error;const L=r.data||[];
+    if(!L.length){box.innerHTML='<p class="hint">Nenhum arquivo indexado para este cliente (a pasta de 01 Clientes no Drive não foi encontrada ou está vazia).</p>';return}
+    const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+    const sub=x=>{const p=x.caminho.split('/');return p.slice(1,-1).join(' / ')};
+    box.innerHTML=`<p class="hint">${L.length} arquivo(s) na pasta "${esc(L[0].pasta)}" do Drive · índice atualizado em ${fmtDH(L.reduce((m,x)=>x.atualizado_em>m?x.atualizado_em:m,''))}</p><input type="search" id="cdQ" placeholder="Filtrar documentos…" style="width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;margin:4px 0 6px;background:var(--card)"><div id="cdL"></div>`;
+    const rend=()=>{const q=norm($('cdQ').value||'');$('cdL').innerHTML=L.filter(x=>!q||norm(x.caminho).includes(q)).slice(0,150).map(x=>`<div class="ci"><a href="https://drive.google.com/drive/search?q=${encodeURIComponent('"'+x.nome.replace(/\.[^.]+$/,'')+'"')}" target="_blank" rel="noopener">${esc(x.nome)}</a> <span class="hint">· ${fmtDH(x.modificado)} · ${kb(x.tamanho||0)}</span>${sub(x)?'<span class="sm">'+esc(sub(x))+'</span>':''}</div>`).join('')};
+    $('cdQ').oninput=rend;rend()}catch(e){box.innerHTML='<p class="hint">Não carregou os documentos: '+esc(e.message||e)+'</p>'}}
+
+/* ---------- 5. leads ---------- */
+let lEdit=null;
+function lRender(){
+  const q=norm($('lq').value||'').trim().split(/\s+/).filter(Boolean);const bate=s=>!q.length||q.every(w=>norm(s).includes(w));
+  const L=leads.filter(l=>bate([l.nome,l.contato,l.caso,l.origem,l.local,l.obs].join(' ')));const t=today();
+  const ab=leads.filter(l=>!['fechado','perdido'].includes(l.status));const fe=leads.filter(l=>l.status==='fechado').length,pe=leads.filter(l=>l.status==='perdido').length;
+  $('lCards').innerHTML=`<div class="card"><div class="v">${ab.length}</div><div class="t">Em aberto</div></div><div class="card"><div class="v">${brl(ab.reduce((s,l)=>s+(Number(l.valor_proposto)||0),0))}</div><div class="t">Valor em propostas abertas</div></div><div class="card ok"><div class="v">${fe}</div><div class="t">Fechados</div></div><div class="card"><div class="v">${fe+pe?Math.round(100*fe/(fe+pe))+'%':'-'}</div><div class="t">Conversão (fechados ÷ decididos)</div></div><div class="card red"><div class="v">${ab.filter(l=>l.proxima_data&&l.proxima_data<=t).length}</div><div class="t">Com retorno vencido ou para hoje</div></div>`;
+  $('lList').innerHTML=`<div id="lForm"></div><div class="kan">${LST.map(([k,nm])=>{const C=L.filter(l=>l.status===k).sort((a,b)=>(a.proxima_data||'9999').localeCompare(b.proxima_data||'9999'));return `<div class="kcol"><h4>${nm} (${C.length})</h4>${C.map(l=>`<div class="kc" data-l="${l.id}"><b>${esc(l.nome)}</b>${l.caso?'<div class="hint">'+esc(l.caso)+'</div>':''}${l.valor_proposto?'<div>'+brl(l.valor_proposto)+'</div>':''}${l.proxima_acao||l.proxima_data?'<div class="hint" style="'+(l.proxima_data&&l.proxima_data<=t&&!['fechado','perdido'].includes(l.status)?'color:var(--red)':'')+'">'+(l.proxima_data?fmtD(l.proxima_data)+': ':'')+esc(l.proxima_acao||'')+'</div>':''}${l.contato?'<div class="hint">'+esc(l.contato)+'</div>':''}</div>`).join('')}</div>`}).join('')}</div>`;
+}
+function lForm(l){l=l||{status:'novo'};const f=(id,lab,v,tp)=>`<label>${lab}<input id="${id}" ${tp?'type="'+tp+'"':''} value="${esc(v??'')}"></label>`;
+  $('lForm').innerHTML=`<div class="ctf"><b class="w2">${l.id?'Editar lead':'Novo lead'}</b>${f('l_nome','Nome',l.nome)}${f('l_cont','Contato (WhatsApp, e-mail, Instagram)',l.contato)}${f('l_orig','Origem',l.origem)}${f('l_area','Área',l.area)}${f('l_local','Cidade / comarca',l.local)}
+  <label class="w2">Caso<input id="l_caso" value="${esc(l.caso||'')}"></label>${f('l_val','Valor proposto (R$)',l.valor_proposto,'number')}
+  <label>Situação<select id="l_st">${LST.map(([k,n])=>`<option value="${k}" ${k===l.status?'selected':''}>${n}</option>`).join('')}</select></label>
+  ${f('l_pa','Próxima ação',l.proxima_acao)}${f('l_pd','Data da próxima ação',l.proxima_data,'date')}
+  <label class="w2">Observações<textarea id="l_obs" rows="2">${esc(l.obs||'')}</textarea></label>
+  <div class="w2" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="l_salvar">Salvar</button>${l.id&&l.status!=='fechado'?'<button class="btn" id="l_cli">Fechou: virar cliente</button>':''}${l.cliente_id?'<button class="btn" id="l_ficha">Abrir ficha</button>':''}<button class="btn" id="l_canc">Cancelar</button>${l.id?'<button class="btn danger" id="l_del" style="margin-left:auto">Excluir</button>':''}</div></div>`;
+  const dados=()=>({id:l.id,nome:$('l_nome').value.trim(),contato:$('l_cont').value||null,origem:$('l_orig').value||null,area:$('l_area').value||null,local:$('l_local').value||null,caso:$('l_caso').value||null,valor_proposto:$('l_val').value?Number($('l_val').value):null,status:$('l_st').value,proxima_acao:$('l_pa').value||null,proxima_data:$('l_pd').value||null,obs:$('l_obs').value||null,cliente_id:l.cliente_id||null,atualizado_em:new Date().toISOString()});
+  $('l_salvar').onclick=async()=>{const d=dados();if(!d.nome){toast('Informe o nome');return}if(await v2Salvar('leads',d,'id'))$('lForm').innerHTML=''};
+  $('l_canc').onclick=()=>$('lForm').innerHTML='';
+  if($('l_del'))$('l_del').onclick=async()=>{const r=await SB.from('leads').delete().eq('id',l.id);if(r.error){toast('Não excluiu: '+r.error.message);return}toast('Excluído');$('lForm').innerHTML='';carregarV2()};
+  if($('l_cli'))$('l_cli').onclick=async()=>{const d=dados();d.status='fechado';await v2Salvar('leads',d,'id');$('lp').classList.remove('on');open(null);$('e_nome').value=d.nome;toast('Preencha a ficha do novo cliente e salve. Depois vincule o lead.')};
+  if($('l_ficha'))$('l_ficha').onclick=()=>{$('lp').classList.remove('on');open(l.cliente_id)};
+  $('lForm').scrollIntoView({behavior:'smooth'})}
+
+/* ---------- 7. calculadora de prazos ---------- */
+const addD=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return dISO(d)};
+const dow=s=>new Date(s+'T12:00:00').getDay();
+const emRecesso=s=>{const md=s.slice(5);return md>='12-20'||md<='01-06'};
+const emSuspensao=s=>{const md=s.slice(5);return md>='12-20'||md<='01-20'};
+function ferNo(s,comarca,cons){return feriados.find(f=>f.data===s&&(f.abrangencia!=='municipal'||norm(f.comarca)===norm(comarca))&&(f.certo||!cons))}
+function kUtil(s,comarca,cons){if(dow(s)===0||dow(s)===6)return false;if(emRecesso(s))return false;return !ferNo(s,comarca,cons)}
+const proxUtil=(s,c,k)=>{let d=addD(s,1);while(!kUtil(d,c,k))d=addD(d,1);return d};
+const antUtil=(s,c,k)=>{let d=s;while(!kUtil(d,c,k))d=addD(d,-1);return d};
+function kCalc({disp,dias,regime,comarca,suspender,cons}){
+  const pub=proxUtil(disp,comarca,cons),ini=proxUtil(pub,comarca,cons);const pulados=[];let d=ini,n=0,legal;
+  if(regime==='corridos'){while(true){if(!(suspender&&emSuspensao(d))){n++;if(n>=dias)break}else pulados.push(d);d=addD(d,1)}legal=kUtil(d,comarca,cons)?d:proxUtil(d,comarca,cons)}
+  else{while(true){if(kUtil(d,comarca,cons)&&!(suspender&&emSuspensao(d))){n++;if(n>=dias)break}d=addD(d,1)}legal=d}
+  const conservador=regime==='corridos'?antUtil(d,comarca,true):legal;
+  const ferias=feriados.filter(f=>f.data>=disp&&f.data<=legal&&(f.abrangencia!=='municipal'||norm(f.comarca)===norm(comarca)));
+  return {pub,ini,legal,conservador:conservador<legal?conservador:legal,ferias,pulados:pulados.length}}
+function kRender(){
+  const v=id=>$(id).value;const disp=v('k_disp');if(!disp){$('kOut').innerHTML='<p class="hint">Informe a data de disponibilização.</p>';return}
+  const regime=v('k_reg'),dias=Math.max(1,Number(v('k_dias'))||1),comarca=v('k_com'),preso=$('k_preso').checked;
+  const suspender=regime==='uteis'?true:!preso;
+  const a=kCalc({disp,dias,regime:regime==='corridos'?'corridos':'uteis',comarca,suspender,cons:false});
+  const c=kCalc({disp,dias,regime:regime==='corridos'?'corridos':'uteis',comarca,suspender,cons:true});
+  const sem=kCalc({disp,dias,regime:regime==='corridos'?'corridos':'uteis',comarca,suspender:false,cons:true});
+  const final=[c.conservador,sem.conservador].sort()[0];
+  $('kOut').innerHTML=`<table class="ft"><tr><th>Etapa</th><th>Data</th></tr>
+  <tr><td>Disponibilização no DJEN</td><td>${fmtD(disp)}</td></tr><tr><td>Publicação (1º dia útil seguinte)</td><td>${fmtD(a.pub)}</td></tr><tr><td>Início da contagem</td><td>${fmtD(a.ini)}</td></tr>
+  <tr><td>Termo final pela lei (feriados forenses incertos contados como feriado)</td><td>${fmtD(a.legal)}</td></tr>
+  <tr><td>Termo contando feriados incertos como dias úteis</td><td>${fmtD(c.legal)}</td></tr>
+  ${suspender?`<tr><td>Termo sem considerar a suspensão de 20/12 a 20/01</td><td>${fmtD(sem.legal)}</td></tr>`:''}
+  <tr><th>Data para protocolar (conservadora)</th><th style="color:var(--red)">${fmtD(final)}</th></tr></table>
+  <p class="hint">${regime==='corridos'?'CPP: dias corridos; termo em dia não útil prorroga pela lei, mas a data conservadora antecipa para o dia útil anterior. ':'CPC, JEC e CLT: dias úteis. '}${suspender?'Suspensão de 20/12 a 20/01 aplicada (art. 220 do CPC; art. 798-A do CPP, que não vale para réu preso, Maria da Penha e medidas urgentes). ':'Sem suspensão no recesso. '}Recesso forense de 20/12 a 06/01 sem expediente.</p>
+  ${a.ferias.length?'<p class="hint">Feriados no período: '+a.ferias.map(f=>fmtD(f.data)+' '+esc(f.descricao)+(f.certo?'':' (incerto)')).join('; ')+'</p>':''}
+  <div class="ac" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="k_int" style="max-width:420px;height:40px"><option value="">Gravar como prazo de uma intimação…</option>${intim.filter(i=>['nova','prazo'].includes(i.status)).slice(0,300).map(i=>`<option value="${i.id}">${fmtD(i.data_disp)} · ${esc(i.processo_mask||'')} · ${esc(nomeCli(i.cliente_id)||'')}</option>`).join('')}</select><button class="btn pri" id="k_grava">Gravar prazo ${fmtD(final)}</button></div>`;
+  $('k_grava').onclick=async()=>{const id=$('k_int').value;if(!id){toast('Escolha a intimação');return}const r=await SB.from('intimacoes').update({status:'prazo',prazo:final,prazo_obs:`${dias} dias ${regime==='corridos'?'corridos':'úteis'} (calculadora: disp. ${fmtD(disp)}, termo legal ${fmtD(a.legal)}, conservador ${fmtD(final)})`,resp:'André',atualizado_por:quem}).eq('id',id);if(r.error){toast('Não gravou: '+r.error.message);return}toast('Prazo gravado');carregarIntim()};
+}
+
+/* ---------- 6. agenda: iCal + pôr na Google Agenda ---------- */
+const gcalLink=(titulo,data,det)=>{const d=String(data).slice(0,10).replace(/-/g,'');const d2=addD(String(data).slice(0,10),1).replace(/-/g,'');return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(titulo)+'&dates='+d+'/'+d2+'&details='+encodeURIComponent((det||'')+' [vartuli-prazo]')};
+async function icalStatus(){try{const r=await SB.rpc('agenda_ical_tem');const tem=!!r.data;$('aIcal').style.display=tem?'none':'block';$('aIcalBtn').textContent=tem?'Leitura em tempo real ligada':'Ligar leitura em tempo real'}catch(e){}}
+
+/* ---------- 8. financeiro completo ---------- */
+const FEXTRA={cobrar:'Emitir cobrança',exito:'Êxito',dativo:'Dativo (CPHA)',despesas:'Despesas',fluxo:'Fluxo de caixa'};
+function fExtra(tab,bate){
+  const t=today();
+  if(tab==='cobrar')return `<div class="ctf"><b class="w2">Nova cobrança no Asaas</b><label class="w2">Cliente<select id="fc_cli">${optCli(cur&&cur.id)}</select></label><label>Valor total (R$)<input id="fc_val" type="number" step="0.01" min="1"></label><label>Vencimento (1ª parcela)<input id="fc_ven" type="date" value="${addD(t,3)}"></label><label>Forma<select id="fc_for"><option value="UNDEFINED">Cliente escolhe (Pix, boleto ou cartão)</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option><option value="CREDIT_CARD">Cartão de crédito</option></select></label><label>Parcelas<input id="fc_par" type="number" min="1" max="24" value="1"></label><label class="w2">Descrição (aparece para o cliente)<input id="fc_desc" placeholder="Honorários advocatícios, processo nº …"></label><div class="w2"><button class="btn pri" id="fc_ok">Emitir cobrança no Asaas</button> <span class="hint" id="fc_st"></span></div><p class="hint w2">A cobrança é criada no Asaas na hora e aparece aqui. Se o cliente ainda não tiver cadastro no Asaas, o programa cria o cadastro com o CPF ou CNPJ da ficha.</p></div>`;
+  if(tab==='exito'){const L=contr.filter(c=>c.exito&&bate([nomeCli(c.cliente_id),c.contratante,c.objeto,c.exito].join(' ')));return L.length?`<table class="ft"><tr><th>Cliente</th><th>Contrato</th><th>Cláusula de êxito</th><th>Situação</th><th class="r">Valor do êxito</th><th>Obs.</th><th></th></tr>${L.map(c=>`<tr><td>${esc(nomeCli(c.cliente_id)||c.contratante||'')}</td><td>${fmtD(c.data)} · ${esc(c.objeto||'')}</td><td>${esc(c.exito)}</td><td><select data-ex="${c.id}" class="ex_st">${['pendente','realizado (a cobrar)','cobrado','recebido','não ocorreu'].map(o=>`<option ${o===(c.exito_status||'pendente')?'selected':''}>${o}</option>`).join('')}</select></td><td class="r"><input data-ex="${c.id}" class="ex_v" type="number" step="0.01" value="${c.exito_valor??''}" style="width:110px"></td><td><input data-ex="${c.id}" class="ex_o" value="${esc(c.exito_obs||'')}"></td><td><button class="btn" data-exs="${c.id}">Salvar</button></td></tr>`).join('')}<tr><th colspan="4">Êxito realizado ou cobrado, ainda não recebido</th><th class="r">${brl(L.filter(c=>/realizado|cobrado/.test(c.exito_status||'')).reduce((s,c)=>s+(Number(c.exito_valor)||0),0))}</th><th colspan="2"></th></tr></table>`:'<p class="hint">Nenhum contrato com cláusula de êxito.</p>'}
+  if(tab==='dativo'){const L=dativos.filter(d=>bate([nomeCli(d.cliente_id),d.processo,d.comarca,d.assistido,d.obs].join(' ')));const tot=s=>L.filter(d=>s(d)).reduce((x,d)=>x+(Number(d.valor)||0),0);
+    return `<button class="btn pri" id="dvNovo" style="margin-bottom:10px">+ Novo honorário de dativo</button><div id="dvForm"></div><div class="cards" style="padding:0 0 10px"><div class="card"><div class="v">${brl(tot(d=>d.status!=='pago'))}</div><div class="t">A receber do Estado</div></div><div class="card ok"><div class="v">${brl(tot(d=>d.status==='pago'))}</div><div class="t">Recebido</div></div></div>`+(L.length?`<table class="ft"><tr><th>Arbitrado em</th><th>Processo</th><th>Comarca</th><th>Assistido</th><th>Situação</th><th class="r">Valor</th></tr>${L.map(d=>`<tr class="click" data-dv="${d.id}"><td>${fmtD(d.arbitrado_em)}</td><td>${esc(d.processo||'')}</td><td>${esc(d.comarca||'')}</td><td>${esc(d.assistido||nomeCli(d.cliente_id)||'')}</td><td>${esc(d.status)}${d.pago_em?' '+fmtD(d.pago_em):''}</td><td class="r">${brl(d.valor)}</td></tr>`).join('')}</table>`:'<p class="hint">Nenhum honorário de dativo cadastrado.</p>')}
+  if(tab==='despesas'){const L=despesas.filter(d=>bate([d.descricao,d.categoria,d.fornecedor,d.obs].join(' ')));const m=t.slice(0,7);
+    return `<button class="btn pri" id="dpNovo" style="margin-bottom:10px">+ Nova despesa</button><div id="dpForm"></div><div class="cards" style="padding:0 0 10px"><div class="card red"><div class="v">${brl(L.filter(d=>d.data.startsWith(m)).reduce((s,d)=>s+Number(d.valor||0),0))}</div><div class="t">Despesas deste mês</div></div><div class="card"><div class="v">${brl(L.filter(d=>!d.pago).reduce((s,d)=>s+Number(d.valor||0),0))}</div><div class="t">A pagar</div></div><div class="card"><div class="v">${brl(L.filter(d=>d.recorrente).reduce((s,d)=>s+Number(d.valor||0),0))}</div><div class="t">Recorrentes (soma dos lançamentos)</div></div></div>`+(L.length?`<table class="ft"><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Situação</th><th class="r">Valor</th></tr>${L.slice(0,500).map(d=>`<tr class="click" data-dp="${d.id}"><td>${fmtD(d.data)}</td><td>${esc(d.descricao)}${d.fornecedor?'<span class="sm" style="display:block;font-size:12px;color:var(--mute)">'+esc(d.fornecedor)+'</span>':''}</td><td>${esc(d.categoria||'')}${d.recorrente?' · recorrente':''}</td><td>${d.pago?'<span class="st pago">pago</span>':(d.data<t?'<span class="st venc">vencida</span>':'<span class="st aberto">a pagar</span>')}</td><td class="r">${brl(d.valor)}</td></tr>`).join('')}</table>`:'<p class="hint">Nenhuma despesa lançada.</p>')}
+  if(tab==='fluxo'){const meses=[];const d0=new Date();for(let i=-5;i<=6;i++){const d=new Date(d0.getFullYear(),d0.getMonth()+i,1);meses.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+    const A=cobr.filter(ativa);const lin=meses.map(m=>{const rec=A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m)).reduce((s,b)=>s+Number(b.valor||0),0);const prev=A.filter(b=>!PAGO.has(b.status)&&(b.vencimento||'').startsWith(m)).reduce((s,b)=>s+Number(b.valor||0),0);const dv=dativos.filter(d=>d.status==='pago'&&(d.pago_em||'').startsWith(m)).reduce((s,d)=>s+Number(d.valor||0),0);const des=despesas.filter(d=>d.data.startsWith(m)).reduce((s,d)=>s+Number(d.valor||0),0);return {m,rec:rec+dv,prev,des,saldo:rec+dv+prev-des}});
+    const mx=Math.max(1,...lin.map(l=>Math.max(l.rec+l.prev,l.des)));
+    return `<table class="ft"><tr><th>Mês</th><th class="r">Recebido</th><th class="r">A receber (vencido ou a vencer)</th><th class="r">Despesas</th><th class="r">Saldo previsto</th><th style="width:30%"></th></tr>${lin.map(l=>`<tr><td>${l.m.slice(5)}/${l.m.slice(0,4)}${l.m===t.slice(0,7)?' <b>(atual)</b>':''}</td><td class="r">${brl(l.rec)}</td><td class="r">${brl(l.prev)}</td><td class="r">${brl(l.des)}</td><td class="r" style="color:${l.saldo<0?'var(--red)':'var(--ok)'}">${brl(l.saldo)}</td><td><div style="height:8px;background:var(--ok);width:${Math.round(100*l.rec/mx)}%;border-radius:4px"></div><div style="height:8px;background:var(--br);opacity:.5;width:${Math.round(100*l.prev/mx)}%;border-radius:4px;margin-top:2px"></div><div style="height:8px;background:var(--red);width:${Math.round(100*l.des/mx)}%;border-radius:4px;margin-top:2px"></div></td></tr>`).join('')}</table><p class="hint">Verde: recebido (Asaas e dativo). Dourado: a receber pelo vencimento. Vermelho: despesas lançadas. Recebimentos fora do Asaas não entram.</p>`}
+  return '';
+}
+function fExtraBind(){
+  const ok=$('fc_ok');if(ok)ok.onclick=async()=>{const cli=$('fc_cli').value,val=Number($('fc_val').value),ven=$('fc_ven').value;if(!cli||!val||!ven){toast('Preencha cliente, valor e vencimento');return}
+    ok.disabled=true;$('fc_st').textContent='Enviando ao Asaas…';
+    const r=await SB.rpc('asaas_cobrar',{p_cliente_id:cli,p_valor:val,p_venc:ven,p_forma:$('fc_for').value,p_desc:$('fc_desc').value||null,p_parcelas:Number($('fc_par').value)||1});
+    if(r.error){$('fc_st').textContent='Não emitiu: '+r.error.message;ok.disabled=false;return}
+    let fim=null;for(let i=0;i<30&&!fim;i++){await new Promise(x=>setTimeout(x,3000));try{await SB.rpc('asaas_acoes_processar')}catch(e){}const a=await SB.from('asaas_acoes').select('*').order('id',{ascending:false}).limit(5);const L=(a.data||[]).filter(x=>x.cliente_id===cli&&x.tipo==='cobranca'&&x.processado);if(L.length&&new Date(L[0].criado_em)>Date.now()-120000)fim=L[0];const E=(a.data||[]).find(x=>x.cliente_id===cli&&x.erro&&new Date(x.criado_em)>Date.now()-120000);if(E){fim=E}}
+    ok.disabled=false;if(!fim){$('fc_st').textContent='Enviado; o Asaas ainda não respondeu. Confira em alguns minutos.';return}
+    if(fim.erro){$('fc_st').textContent='O Asaas recusou: '+fim.erro;return}
+    const u=fim.resposta&&fim.resposta.invoiceUrl;$('fc_st').innerHTML='Cobrança criada. '+(u?`<a href="${esc(u)}" target="_blank" rel="noopener">Abrir fatura</a>`:'');carregarFin()};
+  document.querySelectorAll('button[data-exs]').forEach(b=>b.onclick=async()=>{const id=b.dataset.exs;const g=c=>document.querySelector(`.${c}[data-ex="${id}"]`).value;const r=await SB.from('contratos').update({exito_status:g('ex_st'),exito_valor:g('ex_v')?Number(g('ex_v')):null,exito_obs:g('ex_o')||null,atualizado_por:quem}).eq('id',id);if(r.error){toast('Não salvou: '+r.error.message);return}toast('Êxito salvo');carregarFin()});
+  const dvn=$('dvNovo');if(dvn)dvn.onclick=()=>dvForm(null);
+  document.querySelectorAll('tr[data-dv]').forEach(tr=>tr.onclick=()=>dvForm(dativos.find(d=>String(d.id)===tr.dataset.dv)));
+  const dpn=$('dpNovo');if(dpn)dpn.onclick=()=>dpForm(null);
+  document.querySelectorAll('tr[data-dp]').forEach(tr=>tr.onclick=()=>dpForm(despesas.find(d=>String(d.id)===tr.dataset.dp)));
+}
+function dvForm(d){d=d||{status:'arbitrado'};const f=(id,lab,v,tp)=>`<label>${lab}<input id="${id}" ${tp?'type="'+tp+'"':''} value="${esc(v??'')}"></label>`;
+  $('dvForm').innerHTML=`<div class="ctf">${f('dv_proc','Processo',d.processo)}${f('dv_com','Comarca',d.comarca)}${f('dv_ass','Assistido',d.assistido)}<label>Cliente<select id="dv_cli">${optCli(d.cliente_id)}</select></label>${f('dv_val','Valor arbitrado (R$)',d.valor,'number')}${f('dv_arb','Arbitrado em',d.arbitrado_em,'date')}<label>Situação<select id="dv_st">${['arbitrado','certidão emitida','enviado ao Estado (CPHA)','pago'].map(o=>`<option ${o===d.status?'selected':''}>${o}</option>`).join('')}</select></label>${f('dv_pago','Pago em',d.pago_em,'date')}<label class="w2">Observações<input id="dv_obs" value="${esc(d.obs||'')}"></label><div class="w2" style="display:flex;gap:8px"><button class="btn pri" id="dv_ok">Salvar</button><button class="btn" id="dv_x">Cancelar</button>${d.id?'<button class="btn danger" id="dv_del" style="margin-left:auto">Excluir</button>':''}</div></div>`;
+  $('dv_x').onclick=()=>$('dvForm').innerHTML='';
+  $('dv_ok').onclick=async()=>{if(await v2Salvar('honorarios_dativo',{id:d.id,processo:$('dv_proc').value||null,comarca:$('dv_com').value||null,assistido:$('dv_ass').value||null,cliente_id:$('dv_cli').value||null,valor:$('dv_val').value?Number($('dv_val').value):null,arbitrado_em:$('dv_arb').value||null,status:$('dv_st').value,pago_em:$('dv_pago').value||null,obs:$('dv_obs').value||null},'id'))fRender()};
+  if($('dv_del'))$('dv_del').onclick=async()=>{await SB.from('honorarios_dativo').delete().eq('id',d.id);await carregarV2();fRender()}}
+function dpForm(d){d=d||{data:today(),pago:false,recorrente:false};const f=(id,lab,v,tp)=>`<label>${lab}<input id="${id}" ${tp?'type="'+tp+'"':''} value="${esc(v??'')}"></label>`;
+  $('dpForm').innerHTML=`<div class="ctf">${f('dp_data','Data (vencimento)',d.data,'date')}<label class="w2">Descrição<input id="dp_desc" value="${esc(d.descricao||'')}"></label><label>Categoria<select id="dp_cat">${['','Aluguel e condomínio','Equipe e salários','Impostos e OAB','Software e sistemas','Marketing e tráfego','Viagens e diligências','Custas processuais','Telefone e internet','Outros'].map(o=>`<option ${o===(d.categoria||'')?'selected':''}>${o}</option>`).join('')}</select></label>${f('dp_val','Valor (R$)',d.valor,'number')}${f('dp_forn','Fornecedor',d.fornecedor)}<label style="flex-direction:row;align-items:center;gap:6px"><input id="dp_pago" type="checkbox" style="width:auto;height:auto" ${d.pago?'checked':''}> Pago</label><label style="flex-direction:row;align-items:center;gap:6px"><input id="dp_rec" type="checkbox" style="width:auto;height:auto" ${d.recorrente?'checked':''}> Recorrente (todo mês)</label><label class="w2">Observações<input id="dp_obs" value="${esc(d.obs||'')}"></label><div class="w2" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="dp_ok">Salvar</button>${d.id&&d.recorrente?'<button class="btn" id="dp_rep">Lançar no mês seguinte</button>':''}<button class="btn" id="dp_x">Cancelar</button>${d.id?'<button class="btn danger" id="dp_del" style="margin-left:auto">Excluir</button>':''}</div></div>`;
+  const dados=()=>({id:d.id,data:$('dp_data').value,descricao:$('dp_desc').value.trim(),categoria:$('dp_cat').value||null,valor:Number($('dp_val').value)||0,fornecedor:$('dp_forn').value||null,pago:$('dp_pago').checked,recorrente:$('dp_rec').checked,obs:$('dp_obs').value||null});
+  $('dp_x').onclick=()=>$('dpForm').innerHTML='';
+  $('dp_ok').onclick=async()=>{const x=dados();if(!x.descricao||!x.data||!x.valor){toast('Preencha data, descrição e valor');return}if(await v2Salvar('despesas',x,'id'))fRender()};
+  if($('dp_rep'))$('dp_rep').onclick=async()=>{const x=dados();delete x.id;const dd=new Date(x.data+'T12:00:00');dd.setMonth(dd.getMonth()+1);x.data=dISO(dd);x.pago=false;if(await v2Salvar('despesas',x,'id'))fRender()};
+  if($('dp_del'))$('dp_del').onclick=async()=>{await SB.from('despesas').delete().eq('id',d.id);await carregarV2();fRender()}}
+
+/* ---------- 11. relatórios ---------- */
+function rRender(){
+  const per=$('r_per').value;const t=today();const d0=new Date();const ini=per==='mes'?t.slice(0,8)+'01':dISO(new Date(d0.getFullYear(),d0.getMonth()-(per==='3m'?2:11),1));
+  const noP=s=>s&&s>=ini&&s<=t;
+  const P=intim.filter(i=>i.prazo&&noP(i.prazo));const cump=P.filter(i=>i.status==='cumprido').length,ci=P.filter(i=>i.status==='ciente').length,aberto=P.filter(i=>i.status==='prazo').length;
+  const TT=(typeof tarefas!=='undefined'?tarefas:[]);const feitas=TT.filter(x=>x.feito&&noP(String(x.feito_em||'').slice(0,10)));const porP={};for(const x of feitas){const k=x.feito_por||'(sem nome)';porP[k]=(porP[k]||0)+1}
+  const atras={};for(const x of TT.filter(x=>!x.feito&&x.data<t)){const k=x.resp||'(sem responsável)';atras[k]=(atras[k]||0)+1}
+  const A=cobr.filter(ativa).filter(b=>PAGO.has(b.status)&&noP(b.pago_em));const rec=A.reduce((s,b)=>s+Number(b.valor||0),0);
+  const porMes={};for(const b of A){const k=b.pago_em.slice(0,7);porMes[k]=(porMes[k]||0)+Number(b.valor||0)}
+  const area={};const porCli={};for(const b of A){const c=all.find(x=>x.id===b.cliente_id);const k=c&&c.area||'(sem área)';area[k]=(area[k]||0)+Number(b.valor||0);const n=nomeCli(b.cliente_id)||nomeAs(b.asaas_cliente)||'(sem cliente)';porCli[n]=(porCli[n]||0)+Number(b.valor||0)}
+  const des=despesas.filter(d=>noP(d.data)).reduce((s,d)=>s+Number(d.valor||0),0);
+  const W=(typeof wres!=='undefined'?wres:[]);const semResp=W.filter(w=>w.sem_resposta_desde&&(Date.now()-new Date(w.sem_resposta_desde))>864e5);
+  const trib={};for(const i of intim.filter(i=>noP(i.data_disp))){const k=i.tribunal||'?';trib[k]=(trib[k]||0)+1}
+  const ab=leads.filter(l=>!['fechado','perdido'].includes(l.status)).length,fe=leads.filter(l=>l.status==='fechado').length,pe=leads.filter(l=>l.status==='perdido').length;
+  const tab=(o,fmt)=>{const E=Object.entries(o).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...E.map(e=>e[1]));return E.length?`<table class="ft">${E.slice(0,12).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${fmt?fmt(v):v}</td><td style="width:40%"><div style="height:10px;border-radius:5px;background:var(--br);width:${Math.round(100*v/mx)}%"></div></td></tr>`).join('')}</table>`:'<p class="hint">Sem dados no período.</p>'};
+  $('rOut').innerHTML=`<div class="cards"><div class="card"><div class="v">${P.length}</div><div class="t">Prazos com vencimento no período</div></div><div class="card ok"><div class="v">${cump}</div><div class="t">Cumpridos</div></div><div class="card"><div class="v">${ci}</div><div class="t">Só ciência</div></div><div class="card red"><div class="v">${aberto}</div><div class="t">Vencidos ainda abertos (conferir)</div></div><div class="card ok"><div class="v">${brl(rec)}</div><div class="t">Receita recebida</div></div><div class="card red"><div class="v">${brl(des)}</div><div class="t">Despesas lançadas</div></div><div class="card"><div class="v">${brl(rec-des)}</div><div class="t">Resultado</div></div><div class="card ${semResp.length?'red':''}"><div class="v">${semResp.length}</div><div class="t">Grupos de WhatsApp sem resposta há mais de 24h</div></div><div class="card"><div class="v">${ab} / ${fe} / ${pe}</div><div class="t">Leads abertos / fechados / perdidos</div></div></div>
+  <div class="rgrid"><div><h3>Receita por mês</h3>${tab(porMes,brl)}</div><div><h3>Receita por área</h3>${tab(area,brl)}</div><div><h3>Clientes que mais pagaram</h3>${tab(porCli,brl)}</div><div><h3>Tarefas concluídas por pessoa</h3>${tab(porP)}</div><div><h3>Tarefas atrasadas por responsável</h3>${tab(atras)}</div><div><h3>Intimações por tribunal</h3>${tab(trib)}</div>
+  <div><h3>WhatsApp sem resposta</h3>${semResp.length?semResp.map(w=>`<div class="ci"><b>${esc(w.grupo)}</b> · desde ${fmtDH(w.sem_resposta_desde)}${w.pendente?'<span class="sm">'+esc(w.pendente)+'</span>':''}</div>`).join(''):'<p class="hint">Nenhum.</p>'}</div>
+  <div><h3>Prazos vencidos ainda abertos</h3>${aberto?P.filter(i=>i.status==='prazo').map(i=>`<div class="ci">${fmtD(i.prazo)} · ${esc(i.processo_mask||'')} · ${esc(nomeCli(i.cliente_id)||'')}<span class="sm">${esc((i.prazo_obs||'').slice(0,140))}</span></div>`).join(''):'<p class="hint">Nenhum.</p>'}</div></div>`;
+}
+
+/* ---------- ligações de interface ---------- */
+function v2Init(){
+  $('pBtn').onclick=()=>{pSel=null;$('pp').classList.add('on');pRender()};$('pFechar').onclick=()=>$('pp').classList.remove('on');
+  $('pTabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;pFil=b.dataset.t;pSel=null;pRender()};$('pq').oninput=()=>{pSel=null;pRender()};
+  $('pList').addEventListener('click',e=>{const tr=e.target.closest('tr[data-p]');if(tr){pSel=tr.dataset.p;pRender()}});
+  $('lBtn').onclick=()=>{$('lp').classList.add('on');lRender()};$('lFechar').onclick=()=>$('lp').classList.remove('on');$('lq').oninput=lRender;$('lNovo').onclick=()=>lForm(null);
+  $('lList').addEventListener('click',e=>{const k=e.target.closest('.kc[data-l]');if(k)lForm(leads.find(l=>String(l.id)===k.dataset.l))});
+  $('kBtn').onclick=()=>{$('kp').classList.add('on');if(!$('k_disp').value)$('k_disp').value=today();kRender()};$('kFechar').onclick=()=>$('kp').classList.remove('on');
+  ['k_disp','k_dias','k_reg','k_com','k_preso'].forEach(id=>{$(id).oninput=kRender;$(id).onchange=kRender});
+  $('rBtn').onclick=()=>{$('rp').classList.add('on');rRender()};$('rFechar').onclick=()=>$('rp').classList.remove('on');$('r_per').onchange=rRender;
+  $('aIcalBtn').onclick=()=>{const b=$('aIcal');b.style.display=b.style.display==='none'?'block':'none'};
+  $('aIcalSalvar').onclick=async()=>{const v=$('aIcalUrl').value.trim();if(!v){toast('Cole o endereço secreto');return}const r=await SB.rpc('agenda_ical_salvar',{p_url:v});$('aIcalUrl').value='';if(r.error){toast('Não salvou: '+r.error.message);return}try{await SB.rpc('agenda_ical_pedir')}catch(e){}toast('Agenda ligada. Os eventos entram em até 10 minutos.');icalStatus()};
+  const ab=$('aBtn');if(ab){const o=ab.onclick;ab.onclick=e=>{o&&o(e);icalStatus()}}
+}
+
 function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
   const L=cobr.filter(b=>ativa(b)&&b.cliente_id===c.id).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||''));const C=contr.filter(x=>x.cliente_id===c.id);
   const s=f=>L.filter(f).reduce((t,b)=>t+(Number(b.valor)||0),0);
@@ -887,6 +1154,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 });
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
+v2Init();
 iniciar();
 render();
 }
