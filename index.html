@@ -194,6 +194,7 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
 .login .lg{display:flex;align-items:center;gap:12px;margin-bottom:18px}.login .lg img{height:52px}
 .login .lg .vt{font:500 26px/1 Cinzel,serif;letter-spacing:.06em}.login .lg .ad{font:500 10px/1 Cinzel,serif;letter-spacing:.6em;color:#7f6a3e;margin-top:6px}
 .login label{color:#6d6556}.login input{background:#fff;color:#1d1a14;border-color:#e6dfcf}
+.login .ck{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer}.login .ck input{width:16px;height:16px;margin:0;accent-color:#b8995e}
 .login .btn{width:100%;margin-top:14px}.login .err{color:#b3261e;font-size:13px;min-height:18px;margin-top:8px}
 .sync{display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:#8fd19e;display:inline-block}.sync.off i{background:#ff8a80}
 .lk{background:none;border:0;color:#cdb578;text-decoration:underline;cursor:pointer;font-size:12px;padding:0 0 0 8px}
@@ -202,6 +203,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
   <div class="lg"><img src="pena.png" alt=""><div><div class="vt">VARTULI</div><div class="ad">ADVOGADOS</div></div></div>
   <label>E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
   <label style="margin-top:10px">Senha<input id="lSenha" type="password" autocomplete="current-password" required></label>
+  <label class="ck"><input type="checkbox" id="lManter" checked> Manter conectado neste aparelho</label>
+  <label class="ck" id="lSalvarL" style="display:none"><input type="checkbox" id="lSalvar" checked> Salvar e-mail e senha neste computador</label>
   <button class="btn pri" id="lBtn" type="submit">Entrar</button>
   <div class="err" id="lErr"></div>
 </form></div>
@@ -342,12 +345,17 @@ const api=window.vartuli||{
   load:async()=>({clientes:[],caminho:''}),save:async()=>true,mostrarPasta:async()=>{},onMudou:()=>{},
   exportar:async(nome,csv)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove();return 'Downloads'}};
 if(!window.vartuli){document.getElementById('pasta').style.display='none'}
-const SB=window.supabase.createClient('https://rrjegkcormllaqjgbmjz.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJyamVna2Nvcm1sbGFxamdibWp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NzYxMTcsImV4cCI6MjExMjM1MjExN30.n1byWura222VMwylc3ZcrjpS4P6u-_9xtk-XEHsDLh4',{auth:{persistSession:true,autoRefreshToken:true}});
+const LS=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return localStorage}catch(e){return null}})();
+const manter=()=>!LS||LS.getItem('vartuli.manter')!=='0';
+const ARMAZ={getItem:k=>{try{return (LS&&LS.getItem(k))||sessionStorage.getItem(k)}catch(e){return null}},
+  setItem:(k,v)=>{try{if(manter()&&LS){LS.setItem(k,v);sessionStorage.removeItem(k)}else{sessionStorage.setItem(k,v);LS&&LS.removeItem(k)}}catch(e){}},
+  removeItem:k=>{try{LS&&LS.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+const SB=window.supabase.createClient('https://rrjegkcormllaqjgbmjz.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJyamVna2Nvcm1sbGFxamdibWp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NzYxMTcsImV4cCI6MjExMjM1MjExN30.n1byWura222VMwylc3ZcrjpS4P6u-_9xtk-XEHsDLh4',{auth:{persistSession:true,autoRefreshToken:true,storage:ARMAZ}});
 let quem='',online=false,canal=null;
 const limpa=c=>{const {_h,id,...d}=c;return d};
 async function backupLocal(){try{await api.save(all.map(({_h,...c})=>c))}catch(e){}}
 function status(t,ok){$('sub').innerHTML='';const s=document.createElement('span');s.className='sync'+(ok?'':' off');s.innerHTML='<i></i>';s.append(t);$('sub').append(s);
-  if(quem){const b=document.createElement('button');b.className='lk';b.textContent='Sair';b.onclick=async()=>{await SB.auth.signOut();location.reload()};$('sub').append(b)}}
+  if(quem){const b=document.createElement('button');b.className='lk';b.textContent='Sair';b.onclick=async()=>{if(!confirm('Sair do programa neste aparelho? Será preciso digitar a senha de novo.'))return;sessionStorage.setItem('vartuli.saiu','1');if(api.credApagar)await api.credApagar();await SB.auth.signOut();location.reload()};$('sub').append(b)}}
 async function gravar(id,o,acao){
   if(!online)throw new Error('sem conexão com a nuvem; tente de novo');
   const {_h,id:_x,...d}=o;
@@ -392,15 +400,30 @@ async function entrarDados(){
   }
   fillSelects();render();
 }
+function telaLogin(){
+  if(api.credSalvar)$('lSalvarL').style.display='flex';
+  $('lManter').checked=manter();
+  const em=LS&&LS.getItem('vartuli.email');if(em&&!$('lEmail').value)$('lEmail').value=em;
+  $('login').classList.add('on');setTimeout(()=>($('lEmail').value?$('lSenha'):$('lEmail')).focus(),50);
+}
+async function entrarCom(email,senha){return SB.auth.signInWithPassword({email,password:senha})}
 async function iniciar(){
   const {data}=await SB.auth.getSession();
-  if(data&&data.session){quem=data.session.user.email;$('login').classList.remove('on');await entrarDados()}
-  else{$('login').classList.add('on');setTimeout(()=>$('lEmail').focus(),50)}
+  if(data&&data.session){quem=data.session.user.email;$('login').classList.remove('on');await entrarDados();return}
+  if(api.credLer&&!sessionStorage.getItem('vartuli.saiu')){const c=await api.credLer();
+    if(c&&c.email&&c.senha){const r=await entrarCom(c.email,c.senha);if(!r.error){return iniciar()}
+      if(/fetch|network/i.test(r.error.message||'')){quem=c.email;$('login').classList.remove('on');await entrarDados();return}}}
+  telaLogin();
 }
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';$('lBtn').disabled=true;
-  const r=await SB.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lSenha').value});
+  const email=$('lEmail').value.trim(),senha=$('lSenha').value;
+  try{LS&&LS.setItem('vartuli.manter',$('lManter').checked?'1':'0');LS&&LS.setItem('vartuli.email',email)}catch(x){}
+  const r=await entrarCom(email,senha);
   $('lBtn').disabled=false;
   if(r.error){const m=r.error.message||'';$('lErr').textContent=m==='Invalid login credentials'?'E-mail ou senha incorretos.':/fetch|network/i.test(m)?'Sem conexão com a internet.':m;return}
+  sessionStorage.removeItem('vartuli.saiu');
+  if(api.credSalvar){if($('lSalvar').checked)await api.credSalvar(email,senha);else await api.credApagar()}
+  else if(window.PasswordCredential&&navigator.credentials){try{await navigator.credentials.store(new PasswordCredential({id:email,password:senha,name:'Vartuli Advogados'}))}catch(x){}}
   $('lSenha').value='';iniciar();
 });
 $('pasta').onclick=()=>api.mostrarPasta();
