@@ -1228,9 +1228,6 @@ function homeRender(){
     <p class="hdate">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</p>
   </header>
   <div class="body">
-    <button class="today" data-qa="prazos">
-      <div><span class="tl">Hoje</span><b class="big">${pzHoje.length} ${pzHoje.length===1?'prazo vence':'prazos vencem'}</b><span class="tsub">${urg?`<em>${pzAtr.length+tfAtr.length} atrasado(s)</em> · `:''}${tfHoje.length} tarefa(s) · ${ev.filter(e=>String(e.inicio).slice(0,10)===t).length} compromisso(s)</span></div>${ic('chev',22)}
-    </button>
     <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}
 ${qa('vhoje','alarm','Vencem hoje','',pzHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
 ${qa('intim','int','Intimações','',novas.length)}${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}
@@ -1283,7 +1280,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-10';
+const APP_VER='2026-12-09-11';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1314,7 +1311,7 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .today .tl{display:block;font-size:14px;color:var(--mute)}
 .today .big{display:block;font-size:24px;font-weight:700;letter-spacing:-.01em;margin:4px 0}
 .today .tsub{font-size:13.5px;color:var(--mute)}.today em{color:#c0392b;font-style:normal;font-weight:600}
-.qas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:22px 2px 6px}
+.qas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:28px 2px 6px}
 @media(min-width:900px){.qas{grid-template-columns:repeat(6,1fr)}}
 .qas::-webkit-scrollbar{display:none}
 .qa{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:center;scroll-snap-align:start}
