@@ -82,6 +82,7 @@ button{cursor:pointer}
   <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option><option value="comdrive">Com pasta no Drive</option><option value="semdrive">Sem pasta no Drive</option></select>
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn ibtn" id="iBtn">Intimações</button>
+  <button class="btn" id="fBtn">Financeiro</button>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
   <button class="btn" id="pasta" title="Mostrar o arquivo de dados no Finder">Pasta de dados</button>
@@ -179,6 +180,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <div id="cmBox"></div>
     <h3>Intimações no DJEN</h3>
     <div id="ciBox"></div>
+    <h3>Financeiro</h3>
+    <div id="cfBox"></div>
     <h3>Observações</h3>
     <label>Anotações internas<textarea id="e_obs" rows="3"></textarea></label>
     <p class="hint" id="upd"></p>
@@ -231,6 +234,36 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
   <div class="tabs" id="iTabs"></div>
   <div class="tabs"><input type="search" id="iq" placeholder="Filtrar por cliente, processo, tribunal, texto…" style="flex:1 1 260px;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px"></div>
   <div class="ilist" id="iList"></div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:12px 20px}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px}
+.card .v{font:600 22px/1.2 Cinzel,serif;color:var(--ink)}.card .t{font-size:12px;color:var(--mute);margin-top:4px}
+.card.red .v{color:var(--red)}.card.ok .v{color:var(--ok)}
+.ft{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ft td,.ft th{padding:8px 10px;border-top:1px solid var(--line);font-size:14px;text-align:left;vertical-align:top}
+.ft th{background:var(--br2);font-size:12px;color:var(--mute);font-weight:normal}
+.ft td.r,.ft th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ft tr.click{cursor:pointer}.ft tr.click:hover{background:var(--br2)}
+.cfg{border:1px dashed var(--br);border-radius:10px;padding:14px;margin:12px 20px;background:var(--br2)}
+.cfg input{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;width:min(420px,100%);background:var(--card)}
+.ctf{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);margin-bottom:12px}
+.ctf .w2{grid-column:1/-1}
+.st{font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.st.pago{color:var(--ok);border-color:var(--ok)}.st.venc{background:var(--red);color:#fff;border-color:var(--red)}.st.aberto{color:var(--br);border-color:var(--br)}
+</style>
+<section class="ip" id="fp" aria-label="Financeiro">
+  <div class="ph"><h2>Financeiro</h2><span class="hint" id="fUlt"></span><button class="btn" id="fSync">Sincronizar com o Asaas agora</button><button class="btn" id="fChaveBtn">Chave do Asaas</button><button class="btn" id="fFechar">Fechar</button></div>
+  <div class="cfg" id="fCfg" style="display:none">
+    <b>Ligar o Asaas ao programa</b>
+    <p class="hint">No Asaas, entre em Integrações, depois Chave de API, e gere uma chave. Cole aqui. Ela fica guardada criptografada no banco do programa e não aparece mais para ninguém.</p>
+    <input type="password" id="fChave" placeholder="Cole aqui a chave da API do Asaas" autocomplete="off"> <button class="btn pri" id="fChaveSalvar">Salvar chave</button>
+  </div>
+  <div class="cards" id="fCards"></div>
+  <div class="tabs" id="fTabs"></div>
+  <div class="tabs"><input type="search" id="fq" placeholder="Filtrar por cliente, descrição…" style="flex:1 1 260px;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px"></div>
+  <div class="ilist" id="fList"></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -355,7 +388,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -369,7 +402,7 @@ $('procs').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)
 $('procs').addEventListener('input',genDesc);
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('gd').textContent);toast('Descrição copiada')}catch(e){toast('Não foi possível copiar; selecione o texto e copie')}};
 $('fechar').onclick=close;$('cancelar').onclick=close;$('ov').onclick=close;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pane').classList.contains('on'))close();else if(e.key==='Escape')$('ip').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pane').classList.contains('on'))close();else if(e.key==='Escape'){$('ip').classList.remove('on');$('fp').classList.remove('on')}});
 $('novo').onclick=()=>open(null);
 
 $('salvar').onclick=async()=>{
@@ -444,7 +477,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -590,6 +623,84 @@ async function movCliente(c){const box=$('cmBox');if(!box)return;if(!c){box.inne
     box.innerHTML=cab+(L.length?L.map(x=>`<div class="ci">${x.novo?'<span class="chip nova">Nova</span> ':''}<b>${new Date(x.data).toLocaleDateString('pt-BR')}</b> · ${esc(x.nome)}${x.complemento?' <span class="sm">'+esc(x.complemento)+'</span>':''}</div>`).join(''):'');
     if(L.some(x=>x.novo)){await SB.from('movimentos').update({novo:false}).eq('cliente_id',c.id).eq('novo',true);movNovos.delete(c.id);render()}
   }catch(e){box.innerHTML='<p class="hint">Não carregou as movimentações.</p>'}
+}
+
+/* ---------- financeiro (Asaas e contratos) ---------- */
+let cobr=[],acli=[],contr=[],fTab='vencidas',fCanal=null,fEdit=null;
+const brl=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const PAGO=new Set(['RECEIVED','CONFIRMED','RECEIVED_IN_CASH']);
+const STN={PENDING:'A vencer',RECEIVED:'Recebida',CONFIRMED:'Confirmada',RECEIVED_IN_CASH:'Recebida em dinheiro',OVERDUE:'Vencida',REFUNDED:'Estornada',REFUND_REQUESTED:'Estorno pedido',CHARGEBACK_REQUESTED:'Contestação',CHARGEBACK_DISPUTE:'Contestação',AWAITING_CHARGEBACK_REVERSAL:'Contestação',DUNNING_REQUESTED:'Em negativação',DUNNING_RECEIVED:'Recuperada',AWAITING_RISK_ANALYSIS:'Em análise'};
+const FORMA={BOLETO:'Boleto',PIX:'Pix',CREDIT_CARD:'Cartão',UNDEFINED:'A definir',DEBIT_CARD:'Débito',TRANSFER:'Transferência',DEPOSIT:'Depósito'};
+function stCob(b){if(PAGO.has(b.status))return '<span class="st pago">'+(STN[b.status]||b.status)+'</span>';if(b.status==='OVERDUE')return '<span class="st venc">Vencida</span>';return '<span class="st aberto">'+esc(STN[b.status]||b.status)+'</span>'}
+const ativa=b=>!b.removida&&!['REFUNDED','REFUND_REQUESTED'].includes(b.status);
+const nomeAs=id=>{const a=acli.find(x=>x.id===id);return a?a.nome:''};
+async function carregarFin(){
+  try{
+    const pegar=async(t,o)=>{let out=[],de=0;while(true){let q=SB.from(t).select('*');if(o)q=q.order(o,{ascending:false});const r=await q.range(de,de+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;de+=1000}return out};
+    [cobr,acli,contr]=await Promise.all([pegar('cobrancas','vencimento'),pegar('asaas_clientes'),pegar('contratos','data')]);
+    const l=await SB.from('fin_log').select('em,obs').order('em',{ascending:false}).limit(1);
+    $('fUlt').textContent=l.data&&l.data[0]?new Date(l.data[0].em).toLocaleString('pt-BR')+' · '+l.data[0].obs:'Ainda não sincronizado';
+    const k=await SB.rpc('asaas_tem_chave');$('fCfg').style.display=k.data?'none':'block';
+    if(!fCanal){fCanal=SB.channel('fin').on('postgres_changes',{event:'*',schema:'public',table:'cobrancas'},()=>{clearTimeout(carregarFin.t);carregarFin.t=setTimeout(()=>{carregarFin();},3000)}).on('postgres_changes',{event:'*',schema:'public',table:'contratos'},()=>{clearTimeout(carregarFin.t);carregarFin.t=setTimeout(()=>{carregarFin();},1500)}).subscribe()}
+    if($('fp').classList.contains('on'))fRender();
+  }catch(e){console.warn('financeiro',e)}
+}
+function fResumo(){const t=today(),m=t.slice(0,7),d30=dISO(new Date(Date.now()+30*864e5));const A=cobr.filter(ativa);
+  const sum=L=>L.reduce((s,b)=>s+(Number(b.valor)||0),0);
+  return {receb:sum(A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m))),mes:sum(A.filter(b=>!PAGO.has(b.status)&&b.status!=='OVERDUE'&&(b.vencimento||'').startsWith(m))),venc:sum(A.filter(b=>b.status==='OVERDUE')),prox:sum(A.filter(b=>b.status==='PENDING'&&b.vencimento<=d30)),nVenc:A.filter(b=>b.status==='OVERDUE').length}}
+function fRender(){
+  const r=fResumo();
+  $('fCards').innerHTML=`<div class="card ok"><div class="v">${brl(r.receb)}</div><div class="t">Recebido neste mês</div></div><div class="card"><div class="v">${brl(r.mes)}</div><div class="t">Ainda a receber neste mês</div></div><div class="card"><div class="v">${brl(r.prox)}</div><div class="t">A vencer nos próximos 30 dias</div></div><div class="card red"><div class="v">${brl(r.venc)}</div><div class="t">Vencido (${r.nVenc} cobrança(s))</div></div>`;
+  const nm={vencidas:'Vencidas',avencer:'A vencer (30 dias)',recebidas:'Recebidas no mês',clientes:'Por cliente',contratos:'Contratos',semcli:'Asaas sem cliente',todas:'Todas as cobranças'};
+  $('fTabs').innerHTML=Object.keys(nm).map(k=>`<button data-t="${k}" class="${k===fTab?'on':''}">${nm[k]}</button>`).join('');
+  const q=norm($('fq').value||'').trim().split(/\s+/).filter(Boolean);const bate=s=>!q.length||q.every(w=>norm(s).includes(w));
+  const t=today(),m=t.slice(0,7),d30=dISO(new Date(Date.now()+30*864e5));
+  const linhaCob=b=>`<tr class="click" data-cli="${esc(b.cliente_id||'')}"><td>${fmtD(b.vencimento)}</td><td>${esc(nomeCli(b.cliente_id)||nomeAs(b.asaas_cliente)||'')}${b.cliente_id?'':' <span class="hint">(sem cliente)</span>'}<span class="sm" style="display:block;font-size:12px;color:var(--mute)">${esc(b.descricao||'')}</span></td><td>${esc(FORMA[b.forma]||b.forma||'')}</td><td>${stCob(b)}${b.pago_em?' <span class="hint">'+fmtD(b.pago_em)+'</span>':''}</td><td class="r">${brl(b.valor)}</td><td>${b.fatura_url?`<a href="${esc(b.fatura_url)}" target="_blank" rel="noopener">Fatura</a>`:''}</td></tr>`;
+  const tabCob=L=>L.length?`<table class="ft"><tr><th>Vencimento</th><th>Cliente</th><th>Forma</th><th>Situação</th><th class="r">Valor</th><th></th></tr>${L.map(linhaCob).join('')}<tr><th colspan="4">Total (${L.length})</th><th class="r">${brl(L.reduce((s,b)=>s+(Number(b.valor)||0),0))}</th><th></th></tr></table>`:'<p class="hint">Nada aqui.</p>';
+  const A=cobr.filter(ativa).filter(b=>bate([nomeCli(b.cliente_id),nomeAs(b.asaas_cliente),b.descricao].join(' ')));
+  let h='';
+  if(!cobr.length&&fTab!=='contratos')h='<p class="hint">Nenhuma cobrança carregada ainda. Ligue o Asaas com a chave da API (botão "Chave do Asaas").</p>';
+  else if(fTab==='vencidas')h=tabCob(A.filter(b=>b.status==='OVERDUE').sort((a,b)=>a.vencimento.localeCompare(b.vencimento)));
+  else if(fTab==='avencer')h=tabCob(A.filter(b=>b.status==='PENDING'&&b.vencimento<=d30).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)));
+  else if(fTab==='recebidas')h=tabCob(A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||'')));
+  else if(fTab==='todas')h=tabCob(A.slice(0,500));
+  else if(fTab==='semcli'){const L=acli.filter(a=>!a.cliente_id&&bate(a.nome||''));const opts='<option value="">Vincular a…</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${c.num?' ('+c.num+')':''}</option>`).join('');
+    h=L.length?`<table class="ft"><tr><th>Cliente no Asaas</th><th>CPF/CNPJ</th><th class="r">Em aberto</th><th>Vincular ao cliente do programa</th></tr>${L.map(a=>{const ab=cobr.filter(b=>ativa(b)&&b.asaas_cliente===a.id&&!PAGO.has(b.status)).reduce((s,b)=>s+(Number(b.valor)||0),0);return `<tr><td>${esc(a.nome)}</td><td>${esc(a.cpf_cnpj||'')}</td><td class="r">${brl(ab)}</td><td><select data-as="${esc(a.id)}" style="max-width:300px">${opts}</select></td></tr>`}).join('')}</table>`:'<p class="hint">Todos os clientes do Asaas estão vinculados.</p>'}
+  else if(fTab==='clientes'){const g=new Map();for(const b of cobr.filter(ativa)){const k=b.cliente_id||('as:'+b.asaas_cliente);const o=g.get(k)||{k,nome:nomeCli(b.cliente_id)||nomeAs(b.asaas_cliente),pago:0,aberto:0,venc:0,cli:b.cliente_id};if(PAGO.has(b.status))o.pago+=Number(b.valor)||0;else if(b.status==='OVERDUE')o.venc+=Number(b.valor)||0;else o.aberto+=Number(b.valor)||0;g.set(k,o)}
+    for(const c of contr){const k=c.cliente_id||('ct:'+c.id);if(!g.has(k))g.set(k,{k,nome:nomeCli(c.cliente_id)||c.contratante||'',pago:0,aberto:0,venc:0,cli:c.cliente_id})}
+    const L=[...g.values()].filter(o=>bate(o.nome)).map(o=>Object.assign(o,{ct:contr.filter(c=>c.cliente_id&&c.cliente_id===o.cli&&c.status==='vigente').reduce((s,c)=>s+(Number(c.valor_total)||0),0)})).sort((a,b)=>b.venc-a.venc||b.aberto-a.aberto);
+    h=`<table class="ft"><tr><th>Cliente</th><th class="r">Contratado</th><th class="r">Recebido</th><th class="r">A vencer</th><th class="r">Vencido</th></tr>${L.map(o=>`<tr class="click" data-cli="${esc(o.cli||'')}"><td>${esc(o.nome)}</td><td class="r">${o.ct?brl(o.ct):''}</td><td class="r">${brl(o.pago)}</td><td class="r">${brl(o.aberto)}</td><td class="r" style="${o.venc?'color:var(--red);font-weight:bold':''}">${brl(o.venc)}</td></tr>`).join('')}</table>`}
+  else if(fTab==='contratos'){const L=contr.filter(c=>bate([nomeCli(c.cliente_id),c.contratante,c.objeto].join(' ')));
+    h=`<button class="btn pri" id="ctNovo" style="margin-bottom:10px">+ Novo contrato</button><div id="ctForm"></div>`+(L.length?`<table class="ft"><tr><th>Data</th><th>Cliente</th><th>Objeto</th><th class="r">Total</th><th>Pagamento</th><th>Êxito</th><th>Situação</th></tr>${L.map(c=>`<tr class="click" data-ct="${c.id}"><td>${fmtD(c.data)}</td><td>${esc(nomeCli(c.cliente_id)||'')}${c.contratante?'<span class="sm" style="display:block;font-size:12px;color:var(--mute)">Contratante: '+esc(c.contratante)+'</span>':''}</td><td>${esc(c.objeto||'')}</td><td class="r">${c.valor_total?brl(c.valor_total):''}</td><td>${[c.entrada?'entrada '+brl(c.entrada):'',c.parcelas?c.parcelas+'x '+(c.valor_parcela?brl(c.valor_parcela):''):'',c.mensal?brl(c.mensal)+'/mês':'',c.primeiro_venc?'1º venc. '+fmtD(c.primeiro_venc):''].filter(Boolean).join(' · ')}</td><td>${esc(c.exito||'')}</td><td>${esc(c.status)}</td></tr>`).join('')}</table>`:'<p class="hint">Nenhum contrato cadastrado.</p>')}
+  $('fList').innerHTML=h;
+  const cn=$('ctNovo');if(cn)cn.onclick=()=>ctAbrir(null);
+}
+function ctAbrir(id){const c=id?contr.find(x=>x.id===id):{status:'vigente'};fEdit=id;const f=$('ctForm');if(!f)return;
+  const opts='<option value="">Cliente…</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(x=>`<option value="${esc(x.id)}" ${x.id===c.cliente_id?'selected':''}>${esc(x.nome)}${x.num?' ('+x.num+')':''}</option>`).join('');
+  const F=(k,t,ty)=>`<label>${t}<input data-k="${k}" ${ty?'type="'+ty+'"':''} value="${esc(c[k]??'')}"></label>`;
+  f.innerHTML=`<div class="ctf"><label class="w2">Cliente<select data-k="cliente_id">${opts}</select></label>${F('contratante','Contratante')}${F('data','Data do contrato','date')}<label class="w2">Objeto<input data-k="objeto" value="${esc(c.objeto||'')}"></label>${F('valor_total','Valor total (R$)','number')}${F('entrada','Entrada (R$)','number')}${F('parcelas','Nº de parcelas','number')}${F('valor_parcela','Valor da parcela (R$)','number')}${F('primeiro_venc','1º vencimento','date')}${F('mensal','Mensalidade (R$)','number')}${F('exito','Êxito')}<label>Situação<select data-k="status">${['vigente','quitado','encerrado','cancelado'].map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join('')}</select></label><label class="w2">Link do contrato<input data-k="arquivo" value="${esc(c.arquivo||'')}"></label><label class="w2">Observações<input data-k="obs" value="${esc(c.obs||'')}"></label><div class="w2" style="display:flex;gap:8px"><button class="btn pri" id="ctSalvar">Salvar contrato</button><button class="btn" id="ctCanc">Cancelar</button>${id?'<button class="btn danger" id="ctDel" style="margin-left:auto">Excluir</button>':''}</div></div>`;
+  $('ctCanc').onclick=()=>{f.innerHTML='';fEdit=null};
+  $('ctSalvar').onclick=async()=>{const o={};f.querySelectorAll('[data-k]').forEach(i=>{let v=i.value.trim();if(['valor_total','entrada','valor_parcela','mensal'].includes(i.dataset.k))v=v===''?null:Number(v);else if(i.dataset.k==='parcelas')v=v===''?null:parseInt(v,10);else if(v==='')v=null;o[i.dataset.k]=v});o.atualizado_em=new Date().toISOString();o.atualizado_por=quem;
+    const r=fEdit?await SB.from('contratos').update(o).eq('id',fEdit):await SB.from('contratos').insert(o);if(r.error){toast('Não salvou: '+r.error.message);return}toast('Contrato salvo');f.innerHTML='';fEdit=null;carregarFin()};
+  const d=$('ctDel');if(d)d.onclick=async()=>{if(!confirm('Excluir este contrato do programa? O arquivo no Drive não é apagado.'))return;const r=await SB.from('contratos').delete().eq('id',fEdit);if(r.error){toast('Não excluiu: '+r.error.message);return}toast('Contrato excluído');f.innerHTML='';carregarFin()};
+  f.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('fList').addEventListener('click',e=>{const ct=e.target.closest('[data-ct]');if(ct){ctAbrir(Number(ct.dataset.ct));return}if(e.target.closest('a,select,input,button'))return;const tr=e.target.closest('tr[data-cli]');if(tr&&tr.dataset.cli){$('fp').classList.remove('on');open(tr.dataset.cli)}});
+$('fList').addEventListener('change',async e=>{const s=e.target.closest('select[data-as]');if(!s||!s.value)return;const r=await SB.from('asaas_clientes').update({cliente_id:s.value,vinculo_manual:true}).eq('id',s.dataset.as);if(r.error){toast('Não vinculou: '+r.error.message);return}await SB.rpc('asaas_ligar');toast('Vinculado');carregarFin()});
+$('fTabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;fTab=b.dataset.t;fRender()};
+$('fq').addEventListener('input',()=>fRender());
+$('fBtn').onclick=()=>{fRender();$('fp').classList.add('on');carregarFin()};
+$('fFechar').onclick=()=>$('fp').classList.remove('on');
+$('fChaveBtn').onclick=()=>{$('fCfg').style.display=$('fCfg').style.display==='none'?'block':'none'};
+$('fChaveSalvar').onclick=async()=>{const v=$('fChave').value.trim();if(!v){toast('Cole a chave');return}const r=await SB.rpc('asaas_salvar_chave',{p_chave:v});$('fChave').value='';if(r.error){toast('Não salvou: '+r.error.message);return}toast('Chave salva. Sincronizando…');$('fCfg').style.display='none';$('fSync').click()};
+$('fSync').onclick=async()=>{const b=$('fSync');b.disabled=true;b.textContent='Sincronizando…';
+  try{const r=await SB.rpc('asaas_buscar');if(r.error)throw r.error;if(!r.data){toast('Falta a chave do Asaas');$('fCfg').style.display='block'}else{for(let i=0;i<12;i++){await new Promise(x=>setTimeout(x,5000));const p=await SB.rpc('asaas_processar');if(p.error)throw p.error;if(i>1&&!p.data)break}await carregarFin();toast('Financeiro atualizado')}}
+  catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Sincronizar com o Asaas agora'};
+function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
+  const L=cobr.filter(b=>ativa(b)&&b.cliente_id===c.id).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||''));const C=contr.filter(x=>x.cliente_id===c.id);
+  const s=f=>L.filter(f).reduce((t,b)=>t+(Number(b.valor)||0),0);
+  box.innerHTML=(C.length?C.map(x=>`<div class="ci"><b>Contrato ${fmtD(x.data)}</b> · ${esc(x.objeto||'')} · ${x.valor_total?brl(x.valor_total):''} ${[x.parcelas?x.parcelas+'x':'',x.mensal?brl(x.mensal)+'/mês':'',x.exito?'êxito '+esc(x.exito):''].filter(Boolean).join(' · ')} <span class="hint">(${esc(x.status)})</span></div>`).join(''):'<p class="hint">Nenhum contrato cadastrado no financeiro.</p>')
+   +(L.length?`<div class="ci">Recebido <b>${brl(s(b=>PAGO.has(b.status)))}</b> · a vencer <b>${brl(s(b=>!PAGO.has(b.status)&&b.status!=='OVERDUE'))}</b> · vencido <b style="color:var(--red)">${brl(s(b=>b.status==='OVERDUE'))}</b></div>`+L.slice(0,12).map(b=>`<div class="ci">${fmtD(b.vencimento)} · ${brl(b.valor)} · ${stCob(b)} ${b.fatura_url?`<a href="${esc(b.fatura_url)}" target="_blank" rel="noopener">fatura</a>`:''}</div>`).join(''):'<p class="hint">Nenhuma cobrança no Asaas ligada a este cliente.</p>');
 }
 
 async function iniciar(){
