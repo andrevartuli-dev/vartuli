@@ -83,6 +83,7 @@ button{cursor:pointer}
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn ibtn" id="iBtn">Intimações</button>
   <button class="btn" id="fBtn">Financeiro</button>
+  <button class="btn" id="aBtn">Agenda</button>
   <button class="btn" id="wBtn" title="Pede uma nova leitura dos grupos de WhatsApp">Sincronizar WhatsApp</button><span class="hint" id="wUlt" style="font-size:12px;max-width:260px;line-height:1.25"></span>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
@@ -178,6 +179,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <h3>Arquivos do cliente</h3>
     <div id="arqBox" class="arq"></div>
     <label style="margin-top:10px">Link da pasta no Google Drive<input id="e_drive" placeholder="Cole aqui o link da pasta do cliente no Drive"></label>
+    <h3>Próximos compromissos (Google Agenda)</h3>
+    <div id="caBox"></div>
     <h3>Movimentações (DataJud do CNJ)</h3>
     <div id="cmBox"></div>
     <h3>Intimações no DJEN</h3>
@@ -255,6 +258,11 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
 .st{font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
 .st.pago{color:var(--ok);border-color:var(--ok)}.st.venc{background:var(--red);color:#fff;border-color:var(--red)}.st.aberto{color:var(--br);border-color:var(--br)}
 </style>
+<section class="ip" id="ap" aria-label="Agenda">
+  <div class="ph"><h2>Agenda</h2><span class="hint" id="aUlt"></span><a class="btn" href="https://calendar.google.com/calendar/r/agenda" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn" id="aFechar">Fechar</button></div>
+  <p class="hint" style="margin:8px 20px">Prazos, audiências, sessões e júris da Google Agenda (andrevartuli@gmail.com) ligados aos processos. Compromissos pessoais não aparecem aqui.</p>
+  <div class="ilist" id="aList"></div>
+</section>
 <section class="ip" id="fp" aria-label="Financeiro">
   <div class="ph"><h2>Financeiro</h2><span class="hint" id="fUlt"></span><button class="btn" id="fSync">Sincronizar agora</button><button class="btn" id="fChaveBtn">Chave do Asaas</button><button class="btn" id="zChaveBtn">Token da ZapSign</button><button class="btn" id="fFechar">Fechar</button></div>
   <div class="cfg" id="fCfg" style="display:none">
@@ -395,7 +403,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);waCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);waCliente(cur);agCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -484,7 +492,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -728,6 +736,24 @@ $('fChaveSalvar').onclick=async()=>{const v=$('fChave').value.trim();if(!v){toas
 $('fSync').onclick=async()=>{const b=$('fSync');b.disabled=true;b.textContent='Sincronizando…';
   try{const r=await SB.rpc('asaas_buscar');if(r.error)throw r.error;const z=await SB.rpc('zapsign_buscar');if(!r.data&&!(z.data)){toast('Falta a chave do Asaas ou o token da ZapSign');$('fCfg').style.display='block'}else{for(let i=0;i<24;i++){await new Promise(x=>setTimeout(x,5000));const p=await SB.rpc('asaas_processar');if(p.error)throw p.error;const q=z.data?await SB.rpc('zapsign_processar'):{data:0};if(i>2&&!p.data&&!(q&&q.data))break;if(i%3===2)carregarFin()}await carregarFin();toast('Financeiro atualizado')}}
   catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Sincronizar agora'};
+
+let agev=[],agCanal=null;
+const agQuando=e=>{if(e.dia_todo)return new Date(e.inicio).toLocaleDateString('pt-BR',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});return new Date(e.inicio).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const agDia=e=>e.dia_todo?String(e.inicio).slice(0,10):dISO(new Date(e.inicio));
+async function carregarAg(){try{const r=await SB.from('agenda_eventos').select('*').order('inicio').range(0,1999);if(r.error)throw r.error;agev=r.data;
+  const l=await SB.from('agenda_sync').select('em,obs').order('id',{ascending:false}).limit(1);$('aUlt').textContent=l.data&&l.data[0]?'Sincronizado com a Google Agenda em '+fmtDH(l.data[0].em):'';
+  if(!agCanal){agCanal=SB.channel('ag').on('postgres_changes',{event:'*',schema:'public',table:'agenda_eventos'},()=>{clearTimeout(carregarAg.t);carregarAg.t=setTimeout(carregarAg,2000)}).subscribe()}
+  if($('ap').classList.contains('on'))agRender();if(cur)agCliente(cur)}catch(e){console.warn('agenda',e)}}
+function agLinha(e,comCli){const hoje=today(),d=agDia(e);const cor=/^PRAZO|^VERIFICAR/i.test(e.titulo||'')?'color:var(--red)':'';
+  return `<div class="ci"><b style="${cor}">${esc(agQuando(e))}</b> · <a href="${esc(e.link||'#')}" target="_blank" rel="noopener">${esc(e.titulo||'')}</a>${e.processo?' · <span class="hint">'+esc(e.processo)+'</span>':''}${comCli&&e.cliente_id?' · <a href="#" data-acli="'+esc(e.cliente_id)+'">'+esc(nomeCli(e.cliente_id)||'')+'</a>':''}${e.local?'<div class="hint">'+esc(e.local)+'</div>':''}${d<hoje?' <span class="hint">(passado)</span>':''}</div>`}
+function agRender(){const hoje=today();const L=agev.filter(e=>agDia(e)>=hoje);const g=new Map();for(const e of L){const k=agDia(e).slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(e)}
+  $('aList').innerHTML=L.length?[...g.entries()].map(([k,v])=>`<h3 style="margin:14px 20px 4px">${new Date(k+'-15').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h3><div style="padding:0 20px">${v.map(e=>agLinha(e,true)).join('')}</div>`).join(''):'<p class="hint" style="padding:20px">Nenhum compromisso futuro.</p>'}
+function agCliente(c){const box=$('caBox');if(!box)return;if(!c){box.innerHTML='';return}const procs=(c.processos||[]).map(p=>p.numero).filter(Boolean);
+  const L=agev.filter(e=>e.cliente_id===c.id||(e.processo&&procs.includes(e.processo))).filter(e=>agDia(e)>=dISO(new Date(Date.now()-7*864e5)));
+  box.innerHTML=L.length?L.map(e=>agLinha(e,false)).join(''):'<p class="hint">Nenhum compromisso na agenda para este cliente.</p>'}
+$('aBtn').onclick=()=>{agRender();$('ap').classList.add('on');carregarAg()};
+$('aFechar').onclick=()=>$('ap').classList.remove('on');
+$('aList').addEventListener('click',e=>{const a=e.target.closest('[data-acli]');if(a){e.preventDefault();$('ap').classList.remove('on');open(a.dataset.acli)}});
 
 let wres=[],wsync=[],wCanal=null;
 const fmtDH=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
