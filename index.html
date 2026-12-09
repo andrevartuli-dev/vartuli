@@ -1125,6 +1125,94 @@ function v2Init(){
   const ab=$('aBtn');if(ab){const o=ab.onclick;ab.onclick=e=>{o&&o(e);icalStatus()}}
 }
 
+
+/* ===== layout: barra lateral, início e clientes em botão próprio ===== */
+const ICO={
+ home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ cli:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
+ proc:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ int:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14l2 2 4-4"/>',
+ ag:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ lead:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+ fin:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ rel:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 19h2M12 19h2M16 15v4"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+const NAV=[['home','Início','home'],['clientes','Clientes','cli'],['processos','Processos','proc'],['intimacoes','Intimações','int','iBtn'],['calendario','Calendário e tarefas','cal','cBtn'],['agenda','Agenda','ag','aBtn'],['leads','Leads e propostas','lead','lBtn'],['financeiro','Financeiro','fin','fBtn'],['relatorios','Relatórios','rel','rBtn'],['calculadora','Calculadora de prazos','calc','kBtn']];
+NAV[2][3]='pBtn';
+let baseView='home';
+function layoutInit(){
+  const app=document.createElement('div');app.id='app';
+  const side=document.createElement('nav');side.id='side';side.setAttribute('aria-label','Menu');
+  const col=document.createElement('div');col.id='mainCol';
+  const top=document.querySelector('header.top'),bar=document.querySelector('.bar'),main=document.querySelector('main');
+  top.parentNode.insertBefore(app,top);app.append(side,col);
+  const logo=top.querySelector('.logo');side.innerHTML='<div class="brand"></div><div class="nav" id="nav"></div><div class="sfoot" id="sfoot"></div>';side.querySelector('.brand').append(logo);
+  $('nav').innerHTML=NAV.map(([k,nm,i])=>`<button data-v="${k}">${ic(i)}<span>${nm}</span><b class="nbd" id="nb_${k}"></b></button>`).join('');
+  const sf=$('sfoot');const sub=$('sub');sf.append(sub);
+  const wrapW=document.createElement('div');wrapW.className='wbox';wrapW.append($('wBtn'),$('wUlt'));sf.append(wrapW);
+  const util=document.createElement('div');util.className='sutil';util.append($('exp'),$('pasta'));sf.append(util);
+  col.innerHTML=`<div id="topbar"><div class="tb1"><h1 id="vTitle">Início</h1><span class="tdate" id="tDate"></span><div class="acts" id="acts"></div></div><div class="tst2" id="tstBox"></div></div><section id="home"></section><section id="clientesView" hidden></section>`;
+  $('acts').append($('tBtn'),$('uBtn'));$('tstBox').append($('tUlt'));
+  const cv=$('clientesView');cv.append(top,bar,main);top.querySelector('.hd').remove();
+  ['iBtn','fBtn','cBtn','aBtn','pBtn','lBtn','kBtn','rBtn'].forEach(id=>{const b=$(id);if(b)b.classList.add('legacy')});
+  $('tDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  $('nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)ir(b.dataset.v)};
+  new MutationObserver(()=>{if(!document.querySelector('.ip.on'))marcar(baseView)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  ir('home');setInterval(()=>{if(baseView==='home'&&!document.querySelector('.ip.on'))homeRender()},60000);
+  const wrap=f=>async(...a)=>{const r=await f(...a);try{homeRender()}catch(e){}return r};
+  carregarIntim=wrap(carregarIntim);carregarTarefas=wrap(carregarTarefas);carregarAg=wrap(carregarAg);carregarFin=wrap(carregarFin);carregarWa=wrap(carregarWa);carregarTrab=wrap(carregarTrab);carregarV2=wrap(carregarV2);
+}
+function marcar(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const it=NAV.find(x=>x[0]===v);$('vTitle').textContent=it?it[1]:''}
+function ir(v){
+  document.querySelectorAll('.ip.on').forEach(x=>x.classList.remove('on'));
+  const it=NAV.find(x=>x[0]===v);
+  if(v==='home'||v==='clientes'){baseView=v;$('home').hidden=v!=='home';$('clientesView').hidden=v!=='clientes';marcar(v);if(v==='home')homeRender();window.scrollTo(0,0);return}
+  marcar(v);const b=it&&it[3]&&$(it[3]);if(b)b.click();
+}
+function homeRender(){
+  const box=$('home');if(!box||box.hidden)return;const t=today(),a7=addD(t,7),a2=addD(t,2);
+  const I=typeof intim!=='undefined'?intim:[],TT=typeof tarefas!=='undefined'?tarefas:[],AG=typeof agev!=='undefined'?agev:[],CB=typeof cobr!=='undefined'?cobr:[],W=typeof wres!=='undefined'?wres:[];
+  const pzHoje=I.filter(i=>i.status==='prazo'&&i.prazo===t),pzAtr=I.filter(i=>i.status==='prazo'&&i.prazo<t),pz7=I.filter(i=>i.status==='prazo'&&i.prazo>t&&i.prazo<=a7).sort((a,b)=>a.prazo.localeCompare(b.prazo));
+  const tfHoje=TT.filter(x=>!x.feito&&x.data===t),tfAtr=TT.filter(x=>!x.feito&&x.data<t);
+  const novas=I.filter(i=>i.status==='nova');
+  const ev=AG.filter(e=>{const d=String(e.inicio).slice(0,10);return d>=t&&d<=a7}).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
+  const A=CB.filter(b=>typeof ativa==='function'?ativa(b):true);const m=t.slice(0,7);
+  const receb=A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m)).reduce((s,b)=>s+Number(b.valor||0),0);
+  const venc=A.filter(b=>b.status==='OVERDUE').reduce((s,b)=>s+Number(b.valor||0),0);
+  const semResp=W.filter(w=>w.sem_resposta_desde&&(Date.now()-new Date(w.sem_resposta_desde))>864e5);
+  const pend=W.filter(w=>w.pendente).slice(0,6);
+  const ld=(typeof leads!=='undefined'?leads:[]).filter(l=>!['fechado','perdido'].includes(l.status)&&l.proxima_data&&l.proxima_data<=a2).sort((a,b)=>a.proxima_data.localeCompare(b.proxima_data));
+  const nb=(k,n,red)=>{const e=$('nb_'+k);if(e){e.textContent=n||'';e.className='nbd'+(n?' on':'')+(red?' red':'')}};
+  nb('intimacoes',novas.length);nb('calendario',pzHoje.length+pzAtr.length+tfAtr.length,true);nb('leads',ld.length);
+  const cli=id=>id?`<a href="#" data-hcli="${esc(id)}">${esc(nomeCli(id)||'cliente')}</a>`:'';
+  const linP=i=>`<li><span class="hd8 ${i.prazo<t?'red':i.prazo===t?'red':''}">${i.prazo===t?'hoje':fmtD(i.prazo).slice(0,5)}</span><div><b>${esc(i.processo_mask||'')}</b> ${cli(i.cliente_id)}<small>${esc((i.o_que_fazer||i.prazo_obs||'').slice(0,150))}</small></div></li>`;
+  const linT=x=>`<li><span class="hd8 ${x.data<t?'red':''}">${x.data===t?'hoje':fmtD(x.data).slice(0,5)}</span><div>${esc(x.titulo)} ${cli(x.cliente_id)}${x.resp?'<small>resp. '+esc(x.resp)+'</small>':''}</div></li>`;
+  const hr=e=>e.dia_todo?fmtD(String(e.inicio).slice(0,10)).slice(0,5):new Date(e.inicio).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const vazio=s=>`<p class="vz">${s}</p>`;
+  box.innerHTML=`
+  <div class="kpis">
+    <button class="kpi ${pzHoje.length?'alert':''}" data-go="calendario"><b>${pzHoje.length}</b><span>Prazos vencendo hoje</span></button>
+    <button class="kpi ${pzAtr.length+tfAtr.length?'alert':''}" data-go="calendario"><b>${pzAtr.length+tfAtr.length}</b><span>Atrasados (prazos e tarefas)</span></button>
+    <button class="kpi" data-go="calendario"><b>${tfHoje.length}</b><span>Tarefas para hoje</span></button>
+    <button class="kpi" data-go="intimacoes"><b>${novas.length}</b><span>Intimações novas</span></button>
+    <button class="kpi ok" data-go="financeiro"><b>${brl(receb)}</b><span>Recebido no mês</span></button>
+    <button class="kpi ${venc?'alert':''}" data-go="financeiro"><b>${brl(venc)}</b><span>Vencido no Asaas</span></button>
+  </div>
+  <div class="hgrid">
+    <article class="hc big"><header><h3>Hoje</h3><button class="lnk" data-go="calendario">Abrir calendário</button></header>
+      ${pzAtr.length||pzHoje.length||tfAtr.length||tfHoje.length?`<ul class="hl">${pzAtr.map(linP).join('')}${pzHoje.map(linP).join('')}${tfAtr.slice(0,8).map(linT).join('')}${tfHoje.slice(0,20).map(linT).join('')}</ul>`:vazio('Nada vencendo hoje.')}</article>
+    <article class="hc"><header><h3>Próximos 7 dias</h3><button class="lnk" data-go="intimacoes">Intimações</button></header>${pz7.length?`<ul class="hl">${pz7.slice(0,12).map(linP).join('')}</ul>`:vazio('Nenhum prazo nos próximos 7 dias.')}</article>
+    <article class="hc"><header><h3>Compromissos</h3><button class="lnk" data-go="agenda">Agenda</button></header>${ev.length?`<ul class="hl">${ev.slice(0,10).map(e=>`<li><span class="hd8">${hr(e)}</span><div>${esc(e.titulo||'')} ${cli(e.cliente_id)}${e.local?'<small>'+esc(e.local)+'</small>':''}</div></li>`).join('')}</ul>`:vazio('Sem audiências ou sessões nos próximos 7 dias.')}</article>
+    <article class="hc"><header><h3>WhatsApp</h3></header><div class="wmini" id="wMini"></div>${semResp.length?`<p class="lbl red">Sem resposta há mais de 24h</p><ul class="hl">${semResp.slice(0,6).map(w=>`<li><span class="hd8 red">${fmtDH(w.sem_resposta_desde).slice(0,5)}</span><div>${esc(w.grupo)} ${cli(w.cliente_id)}</div></li>`).join('')}</ul>`:''}${pend.length?`<p class="lbl">Pendências</p><ul class="hl">${pend.map(w=>`<li><span class="hd8">•</span><div>${esc(w.grupo)}<small>${esc(w.pendente)}</small></div></li>`).join('')}</ul>`:''}${!semResp.length&&!pend.length?vazio('Nenhuma pendência registrada.'):''}</article>
+    <article class="hc"><header><h3>Leads para retornar</h3><button class="lnk" data-go="leads">Leads</button></header>${ld.length?`<ul class="hl">${ld.slice(0,8).map(l=>`<li><span class="hd8 ${l.proxima_data<t?'red':''}">${fmtD(l.proxima_data).slice(0,5)}</span><div>${esc(l.nome)}<small>${esc(l.proxima_acao||l.caso||'')}</small></div></li>`).join('')}</ul>`:vazio('Nenhum retorno marcado para os próximos 2 dias.')}</article>
+  </div>`;
+  const wm=$('wMini'),wu=$('wUlt');if(wm&&wu)wm.innerHTML=wu.innerHTML;
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
+  box.querySelectorAll('a[data-hcli]').forEach(a=>a.onclick=e=>{e.preventDefault();open(a.dataset.hcli)});
+}
+
 function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
   const L=cobr.filter(b=>ativa(b)&&b.cliente_id===c.id).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||''));const C=contr.filter(x=>x.cliente_id===c.id);
   const s=f=>L.filter(f).reduce((t,b)=>t+(Number(b.valor)||0),0);
@@ -1155,9 +1243,83 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 v2Init();
+layoutInit();
 iniciar();
 render();
 }
 </script>
+
+<style>
+/* ===== layout novo ===== */
+#app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;height:100vh;background:#231d13;color:#efe6d2;display:flex;flex-direction:column;border-right:1px solid #3a3020;z-index:5}
+#side .brand{padding:22px 20px 18px;border-bottom:1px solid #3a3020}
+#side .logo{gap:10px}#side .logo img{height:40px}#side .logo .sep{height:34px}#side .logo .vt{font-size:22px}#side .logo .ad{font-size:9px;margin-top:6px}
+.nav{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;border:0;background:transparent;color:#d9ccb0;border-radius:9px;padding:0 12px;font-size:14.5px;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.nav button svg{flex:none;opacity:.85}
+.nav button span{flex:1}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button.on{background:linear-gradient(90deg,#8a7343,#6f5c33);color:#fff;box-shadow:inset 3px 0 0 #e2c98a}
+.nbd{display:none;min-width:20px;height:20px;line-height:20px;border-radius:10px;font-size:11px;text-align:center;padding:0 6px;background:#cdb578;color:#231d13;font-weight:700}
+.nbd.on{display:inline-block}.nbd.red{background:#c0392b;color:#fff}
+.sfoot{border-top:1px solid #3a3020;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;font-size:12px;color:#a8977a}
+.sfoot #sub{margin:0;color:#a8977a;font-size:12px}.sfoot #sub a,.sfoot #sub button{color:#cdb578}
+.sfoot .btn{height:34px;font-size:13px;background:transparent;border-color:#4a3e28;color:#d9ccb0;padding:0 10px}
+.sfoot .btn:hover{border-color:#cdb578;color:#fff}
+.wbox{display:flex;flex-direction:column;gap:6px}.wbox .hint{color:#a8977a!important;max-width:none!important}.wbox b{color:#efe6d2}
+.sutil{display:flex;gap:6px;flex-wrap:wrap}
+#mainCol{min-width:0;display:flex;flex-direction:column}
+#topbar{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:14px 32px 10px}
+.tb1{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#vTitle{font:700 22px/1.2 Cinzel,serif;color:var(--ink);letter-spacing:.02em}
+.tdate{color:var(--mute);font-size:13px;flex:1}.tdate::first-letter{text-transform:uppercase}
+.acts{display:flex;gap:8px}.acts .btn{height:40px;border-radius:20px;padding:0 18px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tst2 .tst{max-width:none;margin-top:4px;display:block}
+#home{padding:22px 32px 60px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.kpi{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:transform .12s,box-shadow .12s;color:var(--ink)}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(60,40,10,.08)}
+.kpi b{display:block;font:600 24px/1.15 Cinzel,serif}.kpi span{display:block;font-size:12.5px;color:var(--mute);margin-top:6px}
+.kpi.alert b{color:var(--red)}.kpi.alert{border-color:color-mix(in srgb,var(--red) 35%,var(--line))}.kpi.ok b{color:var(--ok)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
+.hc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.hc.big{grid-row:span 2}
+.hc header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hc h3{font:700 15px/1.2 Cinzel,serif;color:var(--br);letter-spacing:.03em}
+.lnk{background:none;border:0;color:var(--br);font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.hl{list-style:none;margin:0;padding:0}
+.hl li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.hl li:first-child{border-top:0}
+.hl li>div{min-width:0}.hl small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.hl a{color:var(--br);font-weight:600;text-decoration:none}.hl a:hover{text-decoration:underline}
+.hd8{flex:none;min-width:52px;height:24px;line-height:24px;text-align:center;border-radius:12px;background:var(--br2);font-size:12px;font-weight:600;color:var(--ink)}
+.hd8.red{background:var(--red);color:#fff}
+.vz{color:var(--mute);font-size:13.5px;margin:6px 0}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 2px}.lbl.red{color:var(--red)}
+.wmini{font-size:13px;color:var(--mute);line-height:1.4}
+#clientesView .top{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:18px 32px 4px}
+#clientesView .top::after{display:none}
+#clientesView .nums button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 14px}
+#clientesView .nums button span{color:var(--mute)}
+#clientesView .nums button.on{background:var(--br);border-color:var(--br);color:#fff}#clientesView .nums button.on span{color:#f3ead6}
+#clientesView .bar{position:sticky;top:0;padding:12px 32px;background:var(--bg)}
+#clientesView main{padding:8px 32px 60px}
+.legacy{display:none!important}
+.ip{left:252px}
+.ip .ph{padding:16px 28px;background:var(--bg)}.ip .ph h2{font:700 21px/1.2 Cinzel,serif}
+.ilist{padding:14px 28px 60px}
+@media (max-width:900px){
+  #app{grid-template-columns:1fr}
+  #side{position:sticky;top:0;height:auto;display:block;border-right:0;border-bottom:1px solid #3a3020}
+  #side .brand{display:none}
+  .nav{display:flex;flex-direction:row;flex-wrap:nowrap;gap:4px;padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .nav button{flex:none;width:auto;white-space:nowrap;min-height:38px;padding:0 12px;gap:8px}.nav button span{flex:none}
+  .sfoot{display:none}
+  .ip{left:0}#topbar{top:0;padding:10px 16px;position:static}#home{padding:16px}
+  .hgrid{grid-template-columns:1fr}.hc.big{grid-row:auto}
+  #clientesView .top,#clientesView .bar,#clientesView main{padding-left:16px;padding-right:16px}
+}
+</style>
 </body>
 </html>
