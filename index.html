@@ -70,10 +70,16 @@ button{cursor:pointer}
 .btn{height:44px;border-radius:8px;border:1px solid var(--br);background:var(--card);padding:0 14px;color:var(--ink)}
 .btn.pri{background:var(--br);color:#fff}
 .btn.danger{border-color:var(--red);color:var(--red)}
+.btn.azul{background:#1f5fa8;border-color:#1f5fa8;color:#fff;font-weight:bold}
+.btn.verde{background:#2e7d32;border-color:#2e7d32;color:#fff;font-weight:bold}
+.tst{font-size:12px;max-width:300px;line-height:1.25;color:var(--mute)}
 .btn:disabled{opacity:.5;cursor:default}
 .count{font-size:13px;color:var(--mute);margin-left:auto}
 </style>
 <div class="bar">
+  <button class="btn verde" id="tBtn" title="Começa as buscas e atualizações do dia: DJEN, Asaas, ZapSign, WhatsApp e, pelo Claude, PJe, eproc, SEEU, JPe, STJ, e-SAJ, Google Agenda e tarefas do dia">Começar a trabalhar</button>
+  <button class="btn azul" id="uBtn" title="Atualiza agora o que roda direto na nuvem (DJEN, Asaas, ZapSign) e recarrega tudo na tela">Atualizar tudo</button>
+  <span class="tst" id="tUlt"></span>
   <input type="search" id="q" placeholder="Buscar por nome, nº, processo, comarca, presídio…" aria-label="Buscar">
   <select id="fStatus" aria-label="Status"><option value="Ativo">Ativos</option><option value="Arquivado">Arquivados</option><option value="Ex-cliente">Ex-clientes</option><option value="">Todos</option></select>
   <select id="fArea" aria-label="Área"><option value="">Todas as áreas</option></select>
@@ -507,7 +513,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();carregarTarefas();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();carregarTarefas();carregarTrab();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -824,6 +830,34 @@ function waCliente(c){const box=$('cwBox');if(!box)return;if(!c){box.innerHTML='
   const ate='<p class="hint">Leitura do WhatsApp sincronizada até '+(feito?fmtDH(feito.ate):'(ainda não sincronizado)')+'.</p>';
   box.innerHTML=L.length?L.map(w=>`<div class="ci"><b>${esc(w.grupo)}</b>${w.ultima_msg_em?' · última mensagem '+fmtDH(w.ultima_msg_em):''}${w.resumo?'<div style="margin-top:4px">'+esc(w.resumo)+'</div>':''}${w.pendente?'<div style="margin-top:4px;color:var(--red)"><b>Pendente:</b> '+esc(w.pendente)+'</div>':''}${w.sem_resposta_desde?'<div class="hint">Sem resposta do escritório desde '+fmtDH(w.sem_resposta_desde)+'</div>':''}</div>`).join('')+ate:'<p class="hint">Nenhuma leitura deste grupo ainda.</p>'+ate}
 $('wBtn').onclick=async()=>{const r=await SB.rpc('whatsapp_pedir',{p_por:quem});if(r.error){toast('Não pediu: '+r.error.message);return}toast('Sincronização do WhatsApp pedida. Ela roda na próxima leitura (até 1 hora) com o Mac ligado.');carregarWa()};
+
+let tsync=[],trCanal=null;
+async function carregarTrab(){try{const r=await SB.from('trabalho_sync').select('*').order('id',{ascending:false}).limit(10);if(r.error)throw r.error;tsync=r.data;tStatus();
+  if(!trCanal){trCanal=SB.channel('trab').on('postgres_changes',{event:'*',schema:'public',table:'trabalho_sync'},()=>{clearTimeout(carregarTrab.t);carregarTrab.t=setTimeout(()=>{carregarTrab();const f=tsync[0];if(f&&f.status==='feito')atualizarTela(true)},1500)}).subscribe()}}catch(e){console.warn('trabalho',e)}}
+function tStatus(){const el=$('tUlt');if(!el)return;const run=tsync.find(x=>x.status==='rodando');const ped=tsync.find(x=>x.status==='pedido');const feito=tsync.find(x=>x.status==='feito');const err=tsync[0]&&tsync[0].status==='erro'?tsync[0]:null;
+  let t=feito?'Rotina do dia concluída em <b>'+fmtDH(feito.concluido_em)+'</b>':'Rotina do dia ainda não rodou';
+  if(run)t='<b>Trabalhando</b> desde '+fmtDH(run.iniciado_em).slice(-5)+(run.etapa?': '+esc(run.etapa):'')+'…';
+  else if(ped)t='Pedido às '+fmtDH(ped.pedido_em).slice(-5)+'. O Claude começa na próxima rodada (até 1 hora, com o Mac ligado e o Chrome aberto).';
+  else if(err)t='<span style="color:var(--red)">Última rotina com erro: '+esc(err.resumo||'')+'</span>';
+  if(!run&&!ped&&feito&&feito.resumo)t+='<br>'+esc(feito.resumo).slice(0,160);
+  el.innerHTML=t;const b=$('tBtn');if(b){b.disabled=!!(run||ped);b.textContent=run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar'}}
+async function atualizarTela(silencioso){try{all=await baixarTudo();render()}catch(e){}
+  await Promise.allSettled([carregarIntim(),carregarMovNovos(),carregarFin(),carregarWa(),carregarAg(),carregarTarefas(),carregarTrab()]);
+  try{iRender()}catch(e){}if(!silencioso)toast('Tela atualizada')}
+async function atualizarNuvem(rot){const W=ms=>new Promise(x=>setTimeout(x,ms));let novas=0;
+  rot('Buscando no DJEN…');try{await SB.rpc('djen_buscar',{p_dias:5})}catch(e){}
+  rot('Atualizando Asaas e ZapSign…');let a={},z={};try{a=await SB.rpc('asaas_buscar');z=await SB.rpc('zapsign_buscar')}catch(e){}
+  await W(12000);try{const p=await SB.rpc('djen_processar');novas=p.data||0}catch(e){}
+  if(a.data||z.data){for(let i=0;i<12;i++){await W(5000);rot('Processando financeiro… '+(i+1));let p={},q={};try{p=a.data?await SB.rpc('asaas_processar'):{};q=z.data?await SB.rpc('zapsign_processar'):{}}catch(e){}if(i>2&&!p.data&&!q.data)break}}
+  return novas}
+$('uBtn').onclick=async()=>{const b=$('uBtn');b.disabled=true;const rot=t=>b.textContent=t;
+  try{const n=await atualizarNuvem(rot);rot('Recarregando…');await atualizarTela(true);toast('Tudo atualizado. DJEN: '+n+' intimação(ões) nova(s).')}catch(e){toast('Falhou: '+(e.message||e))}
+  b.disabled=false;b.textContent='Atualizar tudo'};
+$('tBtn').onclick=async()=>{const b=$('tBtn');b.disabled=true;b.textContent='Pedindo…';
+  const r=await SB.rpc('trabalho_pedir',{p_por:quem});if(r.error){toast('Não pediu: '+r.error.message);b.disabled=false;b.textContent='Começar a trabalhar';return}
+  try{await SB.rpc('whatsapp_pedir',{p_por:quem})}catch(e){}
+  await carregarTrab();await carregarWa();toast('Rotina do dia pedida. Já vou atualizando DJEN, Asaas e ZapSign; o Claude assume tribunais, agenda e tarefas na próxima rodada.');
+  const u=$('uBtn');u.disabled=true;try{await atualizarNuvem(t=>u.textContent=t);await atualizarTela(true)}catch(e){}u.disabled=false;u.textContent='Atualizar tudo'};
 function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
   const L=cobr.filter(b=>ativa(b)&&b.cliente_id===c.id).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||''));const C=contr.filter(x=>x.cliente_id===c.id);
   const s=f=>L.filter(f).reduce((t,b)=>t+(Number(b.valor)||0),0);
