@@ -1217,7 +1217,9 @@ function homeRender(){
   const sec=(go,tit,body,extra)=>`<article class="sc" ${go?'data-go="'+go+'"':''}><header><h3>${tit}</h3>${go?ic('chev',20):''}</header>${extra||''}${body}</article>`;
   const vz=s=>`<p class="vz">${s}</p>`;
   const oc=document.body.classList.contains('oculto');
-  const qa=(id,ico,t,cls)=>`<button class="qa ${cls||''}" data-qa="${id}"><span class="qc">${ic(ico,24)}</span><span>${t}</span></button>`;
+  const qa=(id,ico,t,cls,n,red)=>`<button class="qa ${cls||''}" data-qa="${id}"><span class="qc">${ic(ico,24)}${n?`<i class="qb ${red?'red':''}">${n>99?'99+':n}</i>`:''}</span><span>${t}</span></button>`;
+  const evHoje=ev.filter(e=>String(e.inicio).slice(0,10)===t).length,nVenc=A.filter(b=>b.status==='OVERDUE').length;
+  const waHtml=`<p class="msub">${($('wUlt')||{}).innerHTML||''}</p>${semResp.length?`<ul class="rl">${semResp.slice(0,12).map(w=>row(fmtDH(w.sem_resposta_desde).slice(0,5),true,esc(w.grupo),w.pendente?esc(w.pendente):'sem resposta há mais de 24h')).join('')}</ul>`:vz('Nenhum grupo sem resposta.')}`;
   box.innerHTML=`
   <header class="hero">
     <div class="hrow"><div class="logo hlogo"><img src="pena.png" alt=""><span class="sep"></span><div><div class="vt">VARTULI</div><div class="ad">ADVOGADOS</div></div></div><div class="hic"><button class="ib" data-qa="olho" aria-label="${oc?'Mostrar valores':'Ocultar valores'}">${ic(oc?'eyeoff':'eye')}</button><button class="ib" data-qa="busca" aria-label="Buscar cliente">${ic('search')}</button><button class="ib bell" data-qa="intim" aria-label="Intimações">${ic('int')}${novas.length?'<i>'+novas.length+'</i>':''}</button></div></div>
@@ -1228,16 +1230,11 @@ function homeRender(){
     <button class="today" data-qa="prazos">
       <div><span class="tl">Hoje</span><b class="big">${pzHoje.length} ${pzHoje.length===1?'prazo vence':'prazos vencem'}</b><span class="tsub">${urg?`<em>${pzAtr.length+tfAtr.length} atrasado(s)</em> · `:''}${tfHoje.length} tarefa(s) · ${ev.filter(e=>String(e.inicio).slice(0,10)===t).length} compromisso(s)</span></div>${ic('chev',22)}
     </button>
-    <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}${qa('calculadora','calc','Calcular prazo')}${qa('processos','proc','Processos')}${qa('agenda','ag','Agenda')}${qa('leads','lead','Leads')}${qa('relatorios','rel','Relatórios')}${qa('intim','int','Intimações')}</div>
+    <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}
+${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}${qa('intim','int','Intimações','',novas.length)}
+${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}${qa('leads','lead','Leads','',ld.length)}
+${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')}${qa('relatorios','rel','Relatórios')}</div>
     <p class="rotina">${($('tUlt')||{}).innerHTML||''}</p>
-    <div class="grid">
-      ${sec('calendario','Prazos e tarefas',(pzAtr.length||pzHoje.length||tfAtr.length||tfHoje.length)?`<ul class="rl">${[...pzAtr.map(linP),...pzHoje.map(linP),...tfAtr.slice(0,6).map(linT),...tfHoje.slice(0,8).map(linT)].slice(0,10).join('')}</ul>`:vz('Nada vencendo hoje.'))}
-      ${sec('financeiro','Financeiro',`<div class="money-big money">${brl(receb)}</div><p class="msub">recebido em ${new Date().toLocaleDateString('pt-BR',{month:'long'})}</p><div class="mrow"><div><small>A receber no mês</small><b class="money">${brl(areceber)}</b></div><div><small>Vencido</small><b class="money ${venc?'red':''}">${brl(venc)}</b></div></div>`)}
-      ${sec('intimacoes','Próximos 7 dias',pz7.length?`<ul class="rl">${pz7.slice(0,8).map(linP).join('')}</ul>`:vz('Nenhum prazo nos próximos 7 dias.'))}
-      ${sec('agenda','Compromissos',ev.length?`<ul class="rl">${ev.slice(0,8).map(e=>row(hr(e),false,esc(e.titulo||''),e.local?esc(e.local):'')).join('')}</ul>`:vz('Sem audiências ou sessões nos próximos 7 dias.'))}
-      ${sec('','WhatsApp',`<p class="msub">${($('wUlt')||{}).innerHTML||''}</p>${semResp.length?`<ul class="rl">${semResp.slice(0,6).map(w=>row(fmtDH(w.sem_resposta_desde).slice(0,5),true,esc(w.grupo),w.pendente?esc(w.pendente):'sem resposta há mais de 24h')).join('')}</ul>`:vz('Nenhum grupo sem resposta.')}`)}
-      ${sec('leads','Leads para retornar',ld.length?`<ul class="rl">${ld.slice(0,6).map(l=>row(fmtD(l.proxima_data).slice(0,5),l.proxima_data<t,esc(l.nome),esc(l.proxima_acao||l.caso||''))).join('')}</ul>`:vz('Nenhum retorno marcado para os próximos 2 dias.'))}
-    </div>
   </div>`;
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{if(e.target.closest('a[data-hcli]'))return;ir(b.dataset.go)});
   box.querySelectorAll('a[data-hcli]').forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();open(a.dataset.hcli)});
@@ -1246,7 +1243,9 @@ function homeRender(){
     else if(q==='busca'){ir('clientes');setTimeout(()=>$('q').focus(),50)}
     else if(q==='intim')ir('intimacoes');else if(q==='prazos')ir('calendario');
     else if(q==='trabalhar')$('tBtn').click();else if(q==='atualizar'){$('uBtn').click();b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),20000)}
-    else if(q==='novo'){$('novo').click()}else ir(q)});
+    else if(q==='novo'){$('novo').click()}
+    else if(q==='whats'){$('shBody').innerHTML=`<h3>WhatsApp</h3>${waHtml}<div class="msep"></div><button class="mi" data-m="#wa"><span class="mic">${ic('sync')}</span><span class="mt"><b>Sincronizar agora</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');$('shBody').onclick=e=>{if(e.target.closest('[data-m="#wa"]')){$('sheet').classList.remove('on');$('wBtn').click()}}}
+    else ir(q)});
 }
 
 function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
@@ -1279,7 +1278,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-08';
+const APP_VER='2026-12-09-09';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1311,11 +1310,13 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .today .big{display:block;font-size:24px;font-weight:700;letter-spacing:-.01em;margin:4px 0}
 .today .tsub{font-size:13.5px;color:var(--mute)}.today em{color:#c0392b;font-style:normal;font-weight:600}
 .qas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:22px 2px 6px}
-@media(min-width:900px){.qas{grid-template-columns:repeat(9,1fr)}}
+@media(min-width:900px){.qas{grid-template-columns:repeat(6,1fr)}}
 .qas::-webkit-scrollbar{display:none}
 .qa{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:center;scroll-snap-align:start}
-.qc{width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;transition:transform .12s,background .12s}
+.qc{position:relative;width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;transition:transform .12s,background .12s}
 .qa:hover .qc{background:#ebe5da}.qa:active .qc{transform:scale(.94)}
+.qb{position:absolute;top:-2px;right:-4px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#8a6d39;color:#fff;font-size:11.5px;font-weight:700;line-height:21px;font-style:normal;text-align:center;box-shadow:0 0 0 2.5px #fff}.qb.red{background:#c0392b}
+#sheet .rl{margin:4px 0}
 .qa.pri .qc{background:linear-gradient(145deg,#b8955a,#8a6d39);color:#fff}
 .qa.spin .qc svg{animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .rotina{font-size:12.5px;color:var(--mute);margin:6px 2px 4px;line-height:1.4}
