@@ -474,13 +474,15 @@ const dPar=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const mais1=d=>{const x=new Date(d);x.setDate(x.getDate()+1);return x};
 const util=d=>{const w=d.getDay();return w!==0&&w!==6&&!FER.has(dISO(d))};
 const recesso=d=>{const m=d.getMonth()+1,dd=d.getDate();return (m===12&&dd>=20)||(m===1&&dd<=20)};
-function calcPrazo(disp,dias,uteis,susp){
+function calcPrazo(disp,dias,uteis,susp,cons){
   if(!disp||!dias)return null;
+  const ok=x=>util(x)&&!(susp&&recesso(x));
   let d=dPar(disp);do{d=mais1(d)}while(!util(d));const pub=new Date(d);
+  if(!cons){do{d=mais1(d)}while(!ok(d))}else{d=dPar(disp);do{d=mais1(d)}while(!ok(d))}
+  const ini=new Date(d);
   const conta=x=>(uteis?util(x):true)&&!(susp&&recesso(x));
-  do{d=mais1(d)}while(!(util(d)&&!(susp&&recesso(d))));const ini=new Date(d);
   let n=1;while(n<dias){d=mais1(d);if(conta(d))n++}
-  while(!util(d)||(susp&&recesso(d)))d=mais1(d);
+  if(cons){while(!ok(d)){d=new Date(d);d.setDate(d.getDate()-1)}}else{while(!ok(d))d=mais1(d)}
   return {pub:dISO(pub),ini:dISO(ini),fim:dISO(d)};
 }
 const txtLimpo=s=>{const d=document.createElement('textarea');d.innerHTML=String(s||'').replace(/<\/(tr|p|div|table|li)>|<br\s*\/?>|<\/br>/gi,'\n').replace(/<\/td>/gi,' ').replace(/<[^>]+>/g,'');return d.value.replace(/\n{3,}/g,'\n\n').trim()};
@@ -527,7 +529,7 @@ function iRender(){
       <div class="ac">
         <label>Prazo (dias)<input type="number" min="1" max="365" class="pD" style="width:80px" value="${crim?5:15}"></label>
         <label>Contagem<select class="pU"><option value="u" ${crim?'':'selected'}>dias úteis</option><option value="c" ${crim?'selected':''}>dias corridos</option></select></label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" class="pS" checked style="width:auto;height:auto;margin:0"> suspender 20/12 a 20/01</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px" title="Só marque se tiver certeza de que o prazo fica suspenso no recesso (não vale para réu preso)"><input type="checkbox" class="pS" style="width:auto;height:auto;margin:0"> suspender 20/12 a 20/01</label>
         <label>Prazo final<input type="date" class="pF" value="${esc(i.prazo||'')}"></label>
         <label>Responsável<input class="pR" style="width:130px" value="${esc(i.resp||'')}"></label>
         <button class="btn pri" data-a="prazo">Salvar prazo</button>
@@ -541,10 +543,11 @@ function iRender(){
   $('iList').querySelectorAll('.it').forEach(recalc);
 }
 function recalc(el){const i=intim.find(x=>String(x.id)===el.dataset.id);if(!i)return;
-  const r=calcPrazo(i.data_disp,parseInt(el.querySelector('.pD').value,10),el.querySelector('.pU').value==='u',el.querySelector('.pS').checked);
-  if(!r){el.querySelector('.calc').textContent='';return}
-  el.querySelector('.calc').innerHTML=`Disponibilizada ${fmtD(i.data_disp)} · publicada ${fmtD(r.pub)} · contagem a partir de ${fmtD(r.ini)} · <b>prazo calculado: ${fmtD(r.fim)}</b>. Calendário conservador: conta só feriados nacionais; feriados locais e suspensões do tribunal não entram. Confira antes de confiar.`;
-  if(!el.querySelector('.pF').dataset.mexeu&&!i.prazo)el.querySelector('.pF').value=r.fim;
+  const dias=parseInt(el.querySelector('.pD').value,10),u=el.querySelector('.pU').value==='u',s=el.querySelector('.pS').checked;
+  const c=calcPrazo(i.data_disp,dias,u,s,true),r=calcPrazo(i.data_disp,dias,u,s,false);
+  if(!c){el.querySelector('.calc').textContent='';return}
+  el.querySelector('.calc').innerHTML=`Disponibilizada ${fmtD(i.data_disp)} · <b>prazo conservador: ${fmtD(c.fim)}</b> (contagem a partir de ${fmtD(c.ini)}, sem considerar o dia da publicação, só feriados nacionais${s?'':', sem suspensão do recesso'} e, se cair em dia sem expediente, antecipado para o dia útil anterior). Pela regra (publicação em ${fmtD(r.pub)}, início em ${fmtD(r.ini)}, prorrogação para o dia útil seguinte) o prazo iria até ${fmtD(r.fim)}. O programa usa o conservador; confira antes de confiar.`;
+  if(!el.querySelector('.pF').dataset.mexeu&&!i.prazo)el.querySelector('.pF').value=c.fim;
 }
 async function iSalvar(id,campos,msg){
   const r=await SB.from('intimacoes').update(Object.assign(campos,{atualizado_em:new Date().toISOString(),atualizado_por:quem})).eq('id',id).select();
@@ -557,7 +560,7 @@ $('iList').addEventListener('click',e=>{
   const cl=e.target.closest('[data-cli]');if(cl){$('ip').classList.remove('on');open(cl.dataset.cli);return}
   const b=e.target.closest('button[data-a]');if(!b)return;const el=b.closest('.it');const id=Number(el.dataset.id);const a=b.dataset.a;
   if(a==='prazo'){const f=el.querySelector('.pF').value;if(!f){toast('Informe o prazo final');return}
-    const ob=el.querySelector('.pD').value+' dias '+(el.querySelector('.pU').value==='u'?'úteis':'corridos')+(el.querySelector('.pS').checked?', com suspensão de 20/12 a 20/01':'');
+    const ob=el.querySelector('.pD').value+' dias '+(el.querySelector('.pU').value==='u'?'úteis':'corridos')+(el.querySelector('.pS').checked?', com suspensão de 20/12 a 20/01':', sem suspensão do recesso')+', cálculo conservador';
     iSalvar(id,{status:'prazo',prazo:f,prazo_obs:ob,resp:el.querySelector('.pR').value.trim()||null},'Prazo salvo: '+fmtD(f))}
   else if(a==='ciente')iSalvar(id,{status:'ciente'},'Marcada como ciente');
   else if(a==='cumprido')iSalvar(id,{status:'cumprido'},'Marcada como cumprida');
