@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vartuli">
+<meta name="theme-color" content="#2b2418">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="noindex,nofollow">
+<title>Vartuli Advogados</title>
+<style>
+@font-face{font-family:Cinzel;font-weight:500;src:url(cinzel-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Cinzel;font-weight:700;src:url(cinzel-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Questrial;font-weight:400;src:url(questrial-latin-400-normal.woff2) format("woff2")}
+/* VOICE: formal, sóbrio, de cartório; nada de enfeite.
+   IDEA: o livro de registro de clientes do escritório, encadernado em bronze.
+   PICTURE: o próprio registro: tabela grande, ordenável, com a ficha que abre ao lado.
+   COLOUR/TYPE: bronze #7F6A3E dominante, marfim, tinta quase preta; vermelho só para preso e prazo. Cinzel nos títulos, Questrial no corpo.
+   LAYOUT: faixa de título com números, barra de busca e filtros, tabela, ficha em painel lateral (tela cheia no celular). */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f1,#14120e);--card:light-dark(#fff,#1d1a14);--ink:light-dark(#1d1a14,#efe8da);--mute:light-dark(#6d6556,#a89f8c);--line:light-dark(#e6dfcf,#353024);--br:#7f6a3e;--br2:light-dark(#efe6d2,#2a2419);--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2e6b3a,#8fd19e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Questrial,"Century Gothic",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,serif;font-weight:700;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.top{padding-top:max(20px,env(safe-area-inset-top))!important}
+.pane .ph{padding-top:max(16px,env(safe-area-inset-top))}.pane .pf{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:600px){.nums{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.nums button{flex:none}.logo img{height:46px}.logo .sep{height:40px}.top::after{display:none}.bar input[type=search]{flex-basis:100%}.bar select{flex:1 1 45%}#pasta{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:relative;overflow:hidden;background:#2b2418;color:#f3ead6;padding:20px max(4vw,16px) 18px;border-bottom:1px solid #b8995e;box-shadow:0 2px 0 #2b2418,0 3px 0 #7f6a3e}
+.top::after{content:"";position:absolute;right:-30px;top:-40px;width:260px;height:300px;background:url(pena.png) no-repeat center/contain;opacity:.07;pointer-events:none}
+.hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;margin-bottom:16px;position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:14px}
+.logo img{height:64px;width:auto}
+.logo .sep{width:1px;height:54px;background:linear-gradient(#b8995e00,#b8995e,#b8995e00)}
+.logo .vt{font:500 clamp(26px,3.2vw,36px)/1 Cinzel,serif;letter-spacing:.06em;color:#f3ead6}
+.logo .ad{font:500 11px/1 Cinzel,serif;letter-spacing:.62em;color:#cdb578;margin-top:8px;padding-left:.2em}
+.ttl{text-align:right}
+.ttl h1{font:700 clamp(17px,2vw,21px)/1.2 Cinzel,serif;color:#cdb578;letter-spacing:.04em}
+.top p{margin:3px 0 0;color:#a8977a;font-size:12px}
+@media(max-width:640px){.ttl{text-align:left}}
+.nums{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.nums button{background:rgba(255,255,255,.06);border:1px solid rgba(205,191,159,.35);border-radius:8px;padding:6px 12px;color:#f3ead6;text-align:left;min-height:44px}
+.nums button b{display:block;font-size:20px;font-family:Cinzel,serif;line-height:1.1}
+.nums button span{font-size:12px;color:#cdbf9f}
+.nums button.on{background:var(--br);border-color:var(--br)}
+</style>
+<header class="top">
+  <div class="hd">
+    <div class="logo"><img src="pena.png" alt=""><span class="sep"></span><div><div class="vt">VARTULI</div><div class="ad">ADVOGADOS</div></div></div>
+    <div class="ttl"><h1>Registro de Clientes</h1><p id="sub">carregando…</p></div>
+  </div>
+  <div class="nums" id="nums"></div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar input[type=search]{flex:1 1 260px;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--card);font-size:16px}
+.bar select{height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);font-size:15px}
+.btn{height:44px;border-radius:8px;border:1px solid var(--br);background:var(--card);padding:0 14px;color:var(--ink)}
+.btn.pri{background:var(--br);color:#fff}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.count{font-size:13px;color:var(--mute);margin-left:auto}
+</style>
+<div class="bar">
+  <input type="search" id="q" placeholder="Buscar por nome, nº, processo, comarca, presídio…" aria-label="Buscar">
+  <select id="fStatus" aria-label="Status"><option value="Ativo">Ativos</option><option value="Arquivado">Arquivados</option><option value="Ex-cliente">Ex-clientes</option><option value="">Todos</option></select>
+  <select id="fArea" aria-label="Área"><option value="">Todas as áreas</option></select>
+  <select id="fSit" aria-label="Situação"><option value="">Toda situação</option></select>
+  <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option></select>
+  <button class="btn pri" id="novo">+ Novo cliente</button>
+  <button class="btn" id="exp">Exportar planilha</button>
+  <span class="count" id="count"></span>
+  <button class="btn" id="pasta" title="Mostrar o arquivo de dados no Finder">Pasta de dados</button>
+</div>
+
+<style>
+main{padding:12px max(4vw,16px) 60px}
+.msg{background:var(--br2);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.msg h2{font-size:18px;margin-bottom:6px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--br2);text-align:left;font-weight:normal;font-size:13px;color:var(--mute);white-space:nowrap;padding:0}
+th button{all:unset;cursor:pointer;display:block;padding:10px;width:100%;box-sizing:border-box}
+th button:focus-visible{outline:2px solid var(--br)}
+th .ar{color:var(--br);margin-left:4px}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top;font-size:14px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--br2)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);width:60px}
+td .nm{font-weight:bold}
+td .pn{white-space:nowrap}
+td .sm{display:block;font-size:12px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.tag.preso{border-color:var(--red);color:var(--red)}
+.tag.arq{color:var(--mute)}
+.tag.ex{background:var(--line)}
+.pz{white-space:nowrap}.pz.hot{color:var(--red);font-weight:bold}
+@media(max-width:700px){.hide-s{display:none}}
+</style>
+<main>
+  <div id="note"></div>
+  <div class="tw"><table>
+    <thead><tr id="head"></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,16,10,.45);z-index:20;display:none}
+.ov.on{display:block}
+.pane{position:fixed;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);z-index:21;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;border-left:3px solid var(--br)}
+.pane.on{transform:none}
+.ph{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.ph h2{font-size:20px;flex:1}
+.pb{padding:16px 20px;overflow-y:auto;flex:1}
+.pf{padding:12px 20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
+.grid .w2{grid-column:1/-1}
+label{display:block;font-size:12px;color:var(--mute)}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--card);font-size:16px}
+textarea{resize:vertical;min-height:70px}
+h3{font-size:15px;margin:22px 0 8px;color:var(--br)}
+.proc{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--card)}
+.proc .x{float:right;border:0;background:none;color:var(--red);min-height:32px}
+.hint{font-size:12px;color:var(--mute);margin-top:4px}
+.confirm{background:var(--br2);border:1px solid var(--red);border-radius:8px;padding:10px;width:100%;display:none}
+.confirm.on{display:block}
+pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);border-radius:8px;padding:10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b2418;color:#f3ead6;padding:10px 16px;border-radius:8px;z-index:30;display:none}
+.toast.on{display:block}
+</style>
+<div class="ov" id="ov"></div>
+<aside class="pane" id="pane" aria-label="Ficha do cliente">
+  <div class="ph"><h2 id="pt">Ficha</h2><button class="btn" id="fechar">Fechar</button></div>
+  <form class="pb" id="form" autocomplete="off">
+    <div class="grid">
+      <label>Nº do cliente<input id="e_num" type="number" min="1" required></label>
+      <label class="w2">Nome do cliente<input id="e_nome" required></label>
+      <label>Área<select id="e_area"><option></option><option>Criminal</option><option>Cível</option><option>Trabalhista</option><option>Administrativo</option></select></label>
+      <label>Situação<select id="e_sit"><option></option><option>PRESO</option><option>SOLTO</option><option>MONITORADO</option><option>FORAGIDO</option><option>INTERNADO</option></select></label>
+      <label>Status<select id="e_status"><option>Ativo</option><option>Arquivado</option><option>Ex-cliente</option></select></label>
+      <label>Presídio<input id="e_pres"></label>
+      <label>Regime<input id="e_reg"></label>
+      <label>CPF / CNPJ<input id="e_doc"></label>
+      <label class="w2">Outras partes (uma por linha)<textarea id="e_partes" rows="2"></textarea></label>
+    </div>
+    <p class="hint" id="numHint"></p>
+    <h3>Processos</h3>
+    <div id="procs"></div>
+    <button type="button" class="btn" id="addProc">+ Adicionar processo</button>
+    <h3>Grupo no WhatsApp</h3>
+    <div class="grid">
+      <label class="w2">Nome do grupo<input id="e_grupo"></label>
+      <label class="w2">Descrição atual do grupo<textarea id="e_gdesc" rows="2"></textarea></label>
+    </div>
+    <p class="hint">Descrição padronizada (gerada dos processos acima):</p>
+    <pre class="gd" id="gd"></pre>
+    <button type="button" class="btn" id="copiar">Copiar descrição padronizada</button>
+    <h3>Observações</h3>
+    <label>Anotações internas<textarea id="e_obs" rows="3"></textarea></label>
+    <p class="hint" id="upd"></p>
+  </form>
+  <div class="pf">
+    <button class="btn pri" id="salvar">Salvar</button>
+    <button class="btn" id="cancelar">Cancelar</button>
+    <button class="btn danger" id="excluir" style="margin-left:auto">Excluir</button>
+    <div class="confirm" id="conf">Excluir <b id="confNome"></b> do registro? Não dá para desfazer. Para manter o histórico, prefira o status Arquivado ou Ex-cliente.
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn danger" id="confSim">Excluir de vez</button><button class="btn" id="confNao">Manter</button></div>
+    </div>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<style>
+.login{position:fixed;inset:0;z-index:40;background:#2b2418;display:none;place-items:center;padding:20px}
+.login.on{display:grid}
+.login form{width:min(380px,100%);background:#fbf8f1;color:#1d1a14;border-radius:14px;border-top:4px solid #b8995e;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.login .lg{display:flex;align-items:center;gap:12px;margin-bottom:18px}.login .lg img{height:52px}
+.login .lg .vt{font:500 26px/1 Cinzel,serif;letter-spacing:.06em}.login .lg .ad{font:500 10px/1 Cinzel,serif;letter-spacing:.6em;color:#7f6a3e;margin-top:6px}
+.login label{color:#6d6556}.login input{background:#fff;color:#1d1a14;border-color:#e6dfcf}
+.login .btn{width:100%;margin-top:14px}.login .err{color:#b3261e;font-size:13px;min-height:18px;margin-top:8px}
+.sync{display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:#8fd19e;display:inline-block}.sync.off i{background:#ff8a80}
+.lk{background:none;border:0;color:#cdb578;text-decoration:underline;cursor:pointer;font-size:12px;padding:0 0 0 8px}
+</style>
+<div class="login" id="login"><form id="lf" autocomplete="on">
+  <div class="lg"><img src="pena.png" alt=""><div><div class="vt">VARTULI</div><div class="ad">ADVOGADOS</div></div></div>
+  <label>E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+  <label style="margin-top:10px">Senha<input id="lSenha" type="password" autocomplete="current-password" required></label>
+  <button class="btn pri" id="lBtn" type="submit">Entrar</button>
+  <div class="err" id="lErr"></div>
+</form></div>
+<script src="supabase.js"></script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const coll=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):(s||'');
+let all=[],loaded=false,cur=null,sortK='nome',sortD=1;
+let stat={status:'Ativo',area:'',sit:'',desc:''};
+const COLS=[['num','Nº','n'],['nome','Cliente',''],['area','Área','hide-s'],['situacao','Situação',''],['proc','Processos','hide-s'],['comarca','Comarca','hide-s'],['prazo','Próx. prazo',''],['status','Status','hide-s']];
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+function nextPrazo(c){const t=today();const ps=(c.processos||[]).map(p=>p.prazo).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x||'')&&x>=t).sort();return ps[0]||''}
+function val(c,k){
+  if(k==='proc')return (c.processos||[]).length;
+  if(k==='comarca')return [...new Set((c.processos||[]).map(p=>p.comarca).filter(Boolean))].join(', ');
+  if(k==='prazo')return nextPrazo(c)||'9999';
+  return c[k]??'';
+}
+function hay(c){return norm([c.num,c.nome,(c.partes||[]).join(' '),c.area,c.situacao,c.presidio,c.regime,c.grupo,c.grupoDesc,c.obs,(c.outrosNums||[]).join(' '),...(c.processos||[]).flatMap(p=>Object.values(p))].join(' '))}
+
+function filtered(){
+  const q=norm($('q').value).trim().split(/\s+/).filter(Boolean);
+  return all.filter(c=>{
+    if(stat.status&&c.status!==stat.status)return false;
+    if(stat.area&&c.area!==stat.area)return false;
+    if(stat.sit&&c.situacao!==stat.sit)return false;
+    if(stat.desc==='sem'&&(c.grupoDesc||!c.grupo))return false;
+    if(stat.desc==='com'&&!c.grupoDesc)return false;
+    if(stat.desc==='semgrupo'&&c.grupo)return false;
+    if(q.length){const h=c._h||(c._h=hay(c));return q.every(w=>h.includes(w))}
+    return true;
+  }).sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);const r=(typeof x==='number'&&typeof y==='number')?x-y:coll.compare(String(x),String(y));return (r||coll.compare(a.nome||'',b.nome||''))*sortD});
+}
+
+function renderHead(){
+  $('head').innerHTML=COLS.map(([k,t,cl])=>`<th class="${cl}" aria-sort="${sortK===k?(sortD>0?'ascending':'descending'):'none'}"><button data-k="${k}">${t}<span class="ar">${sortK===k?(sortD>0?'▲':'▼'):''}</span></button></th>`).join('');
+}
+function renderNums(){
+  const act=all.filter(c=>c.status==='Ativo');
+  const n=[['Ativos',act.length,{status:'Ativo',area:'',sit:''}],['Criminal',act.filter(c=>c.area==='Criminal').length,{status:'Ativo',area:'Criminal',sit:''}],['Cível',act.filter(c=>c.area==='Cível').length,{status:'Ativo',area:'Cível',sit:''}],['Trabalhista',act.filter(c=>c.area==='Trabalhista').length,{status:'Ativo',area:'Trabalhista',sit:''}],['Presos',act.filter(c=>c.situacao==='PRESO').length,{status:'Ativo',area:'',sit:'PRESO'}],['Arquivados',all.filter(c=>c.status==='Arquivado').length,{status:'Arquivado',area:'',sit:''}],['Ex-clientes',all.filter(c=>c.status==='Ex-cliente').length,{status:'Ex-cliente',area:'',sit:''}]];
+  $('nums').innerHTML=n.map(([t,v,f],i)=>`<button data-i="${i}" class="${f.status===stat.status&&f.area===stat.area&&f.sit===stat.sit?'on':''}"><b>${v}</b><span>${t}</span></button>`).join('');
+  $('nums').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(stat,n[b.dataset.i][2]);$('fStatus').value=stat.status;$('fArea').value=stat.area;$('fSit').value=stat.sit;render()};
+}
+function fillSelects(){
+  const opt=(id,vals,first)=>{const v=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(x=>`<option>${esc(x)}</option>`).join('');$(id).value=v};
+  opt('fArea',[...new Set(all.map(c=>c.area).filter(Boolean))].sort(coll.compare),'Todas as áreas');
+  opt('fSit',[...new Set(all.map(c=>c.situacao).filter(Boolean))].sort(coll.compare),'Toda situação');
+}
+function render(){
+  renderHead();renderNums();
+  const L=filtered(),t=today(),soon=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
+  $('count').textContent=L.length+' de '+all.length+' clientes';
+  $('rows').innerHTML=L.map(c=>{const ps=c.processos||[],pz=nextPrazo(c);
+    const st=c.status==='Ativo'?'':`<span class="tag ${c.status==='Ex-cliente'?'ex':'arq'}">${esc(c.status)}</span>`;
+    return `<tr data-id="${esc(c.id)}" tabindex="0"><td class="n">${esc(c.num)}</td><td><span class="nm">${esc(c.nome)}</span>${(c.partes||[]).length?`<span class="sm">+ ${esc(c.partes.join('; '))}</span>`:''}</td><td class="hide-s">${esc(c.area)}</td><td>${c.situacao?`<span class="tag ${c.situacao==='PRESO'?'preso':''}">${esc(c.situacao)}</span>`:''}</td><td class="hide-s">${ps.length?'<span class="pn">'+esc(ps[0].numero||ps[0].natureza||'')+'</span>'+(ps.length>1?`<span class="sm">+ ${ps.length-1} processo(s)</span>`:''):'<span class="sm">sem processo</span>'}</td><td class="hide-s">${esc(val(c,'comarca'))}</td><td class="pz ${pz&&pz<=soon?'hot':''}">${esc(fmtD(pz))}</td><td class="hide-s">${st||'Ativo'}</td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">Nenhum cliente com esses filtros.</td></tr>`;
+}
+
+$('head').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=1}render()});
+$('q').addEventListener('input',render);
+$('fStatus').onchange=e=>{stat.status=e.target.value;render()};
+$('fArea').onchange=e=>{stat.area=e.target.value;render()};
+$('fSit').onchange=e=>{stat.sit=e.target.value;render()};
+$('fDesc').onchange=e=>{stat.desc=e.target.value;render()};
+$('rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)open(tr.dataset.id)});
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)open(tr.dataset.id)}});
+
+/* ---------- ficha ---------- */
+const PF=[['numero','Nº do processo','w2'],['natureza','Natureza',''],['juizo','Juízo / órgão',''],['comarca','Comarca',''],['sistema','Sistema',''],['prazo','Prazo fatal','date'],['prioridade','Prioridade',''],['resp','Responsável',''],['ultimaMov','Última movimentação','w2'],['providencia','Providência pendente','w2']];
+function procHTML(p,i){return `<div class="proc" data-i="${i}"><button type="button" class="x" data-del="${i}">Remover</button><div class="grid">${PF.map(([k,t,c])=>`<label class="${c==='w2'?'w2':''}">${t}<input data-f="${k}" ${c==='date'?'type="date"':''} value="${esc(c==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k]||'')?'':p[k]||'')}">${c==='date'&&p[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k])?`<span class="hint">Anotado: ${esc(p[k])}</span>`:''}</label>`).join('')}</div></div>`}
+function readProcs(){return [...$('procs').querySelectorAll('.proc')].map(d=>{const p={};d.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())p[i.dataset.f]=i.value.trim()});return p}).filter(p=>Object.keys(p).length)}
+function genDesc(){const ps=readProcs();$('gd').textContent=ps.length?ps.map(p=>[p.numero,p.natureza,p.juizo,p.comarca,p.sistema].filter(Boolean).join(' | ')).join('\n'):'Inclua ao menos um processo para gerar a descrição.'}
+function nextNum(area){const used=new Set(all.flatMap(c=>[c.num,...(c.outrosNums||[])]));const r={'Cível':[1,499],'Criminal':[500,999],'Administrativo':[1200,1299],'Trabalhista':[1500,1599]}[area]||[1,499];for(let n=r[0];n<=r[1];n++)if(!used.has(n))return n;return ''}
+function open(id){
+  cur=id?all.find(c=>c.id===id):null;const c=cur||{status:'Ativo',processos:[{}]};
+  $('pt').textContent=cur?c.nome:'Novo cliente';
+  $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
+  $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
+  $('e_grupo').value=c.grupo||'';$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
+  $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
+  $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
+  $('excluir').hidden=!cur;$('conf').classList.remove('on');
+  genDesc();$('ov').classList.add('on');$('pane').classList.add('on');setTimeout(()=>$('e_nome').focus(),50);
+}
+function close(){$('ov').classList.remove('on');$('pane').classList.remove('on');cur=null}
+$('e_area').onchange=()=>{if(!cur&&!$('e_num').value){$('e_num').value=nextNum($('e_area').value)}};
+$('addProc').onclick=()=>{const ps=readProcs();ps.push({});$('procs').innerHTML=ps.map(procHTML).join('');genDesc()};
+$('procs').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;const ps=readProcs();e.target.closest('.proc').remove();genDesc()});
+$('procs').addEventListener('input',genDesc);
+$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('gd').textContent);toast('Descrição copiada')}catch(e){toast('Não foi possível copiar; selecione o texto e copie')}};
+$('fechar').onclick=close;$('cancelar').onclick=close;$('ov').onclick=close;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pane').classList.contains('on'))close()});
+$('novo').onclick=()=>open(null);
+
+$('salvar').onclick=async()=>{
+  const num=parseInt($('e_num').value,10),nome=$('e_nome').value.trim();
+  if(!nome||!num){toast('Preencha nº e nome do cliente');return}
+  const dup=all.find(c=>c.num===num&&c.id!==(cur&&cur.id));
+  if(dup&&!$('salvar').dataset.ok){$('salvar').dataset.ok='1';toast('O nº '+num+' já é de '+dup.nome+'. Clique em Salvar de novo para manter assim.');return}
+  delete $('salvar').dataset.ok;
+  const o={num,nome,area:$('e_area').value,situacao:$('e_sit').value,status:$('e_status').value,presidio:$('e_pres').value.trim(),regime:$('e_reg').value.trim(),documento:$('e_doc').value.trim(),
+    partes:$('e_partes').value.split('\n').map(s=>s.trim()).filter(Boolean),processos:readProcs(),grupo:$('e_grupo').value.trim(),grupoDesc:$('e_gdesc').value.trim(),obs:$('e_obs').value.trim(),
+    outrosNums:(cur&&cur.outrosNums)||[],atualizadoEm:Date.now()};
+  const id=cur?cur.id:'c'+Date.now().toString(36);
+  $('salvar').disabled=true;
+  try{await gravar(id,o,cur?'alterou':'incluiu');o.id=id;const i=all.findIndex(c=>c.id===id);if(i>=0)all[i]=o;else all.push(o);backupLocal();toast(cur?'Alterações salvas na nuvem':'Cliente incluído na nuvem');close();fillSelects();render()}catch(e){toast('Não salvou: '+(e&&e.message||'erro'))}
+  $('salvar').disabled=false;
+};
+$('excluir').onclick=()=>{$('confNome').textContent=cur?cur.nome:'';$('conf').classList.add('on')};
+$('confNao').onclick=()=>$('conf').classList.remove('on');
+$('confSim').onclick=async()=>{if(!cur)return;try{await apagar(cur);all=all.filter(c=>c.id!==cur.id);backupLocal();toast('Cliente excluído');close();render()}catch(e){toast('Não excluiu: '+(e&&e.message||'erro'))}};
+
+/* ---------- exportar ---------- */
+$('exp').onclick=async()=>{
+  const L=filtered(),h=['Nº','Cliente','Outras partes','Área','Situação','Status','Presídio','Regime','Nº do processo','Natureza','Juízo','Comarca','Sistema','Prazo fatal','Providência','Última movimentação','Grupo WhatsApp','Descrição do grupo','Observações'];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[h];
+  for(const c of L){const ps=(c.processos||[]).length?c.processos:[{}];for(const p of ps)rows.push([c.num,c.nome,(c.partes||[]).join('; '),c.area,c.situacao,c.status,c.presidio,c.regime,p.numero,p.natureza,p.juizo,p.comarca,p.sistema,fmtD(p.prazo),p.providencia,p.ultimaMov,c.grupo,c.grupoDesc,c.obs])}
+  const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  try{const p=await api.exportar('Clientes Vartuli '+today().split('-').reverse().join('.')+'.csv',csv);if(p)toast('Planilha salva em '+p)}catch(e){toast('Não exportou: '+(e&&e.message||'erro'))}
+};
+
+/* ---------- nuvem (Supabase) + cópia local ---------- */
+const api=window.vartuli||{
+  load:async()=>({clientes:[],caminho:''}),save:async()=>true,mostrarPasta:async()=>{},onMudou:()=>{},
+  exportar:async(nome,csv)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome;document.body.append(a);a.click();a.remove();return 'Downloads'}};
+if(!window.vartuli){document.getElementById('pasta').style.display='none'}
+const SB=window.supabase.createClient('https://rrjegkcormllaqjgbmjz.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJyamVna2Nvcm1sbGFxamdibWp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NzYxMTcsImV4cCI6MjExMjM1MjExN30.n1byWura222VMwylc3ZcrjpS4P6u-_9xtk-XEHsDLh4',{auth:{persistSession:true,autoRefreshToken:true}});
+let quem='',online=false,canal=null;
+const limpa=c=>{const {_h,id,...d}=c;return d};
+async function backupLocal(){try{await api.save(all.map(({_h,...c})=>c))}catch(e){}}
+function status(t,ok){$('sub').innerHTML='';const s=document.createElement('span');s.className='sync'+(ok?'':' off');s.innerHTML='<i></i>';s.append(t);$('sub').append(s);
+  if(quem){const b=document.createElement('button');b.className='lk';b.textContent='Sair';b.onclick=async()=>{await SB.auth.signOut();location.reload()};$('sub').append(b)}}
+async function gravar(id,o,acao){
+  if(!online)throw new Error('sem conexão com a nuvem; tente de novo');
+  const {_h,id:_x,...d}=o;
+  const r=await SB.from('clientes').upsert({id,dados:d,atualizado_em:new Date().toISOString(),atualizado_por:quem});
+  if(r.error)throw r.error;
+  SB.from('historico').insert({cliente_id:id,acao,dados:d,por:quem}).then(()=>{});
+}
+async function apagar(c){
+  if(!online)throw new Error('sem conexão com a nuvem');
+  const r=await SB.from('clientes').delete().eq('id',c.id);if(r.error)throw r.error;
+  SB.from('historico').insert({cliente_id:c.id,acao:'excluiu',dados:limpa(c),por:quem}).then(()=>{});
+}
+async function baixarTudo(){
+  let out=[],de=0;
+  while(true){const r=await SB.from('clientes').select('id,dados,atualizado_em').order('id').range(de,de+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;de+=1000}
+  return out.map(x=>Object.assign({},x.dados,{id:x.id,atualizadoEm:Date.parse(x.atualizado_em)}));
+}
+async function enviarLocais(btn,locais){
+  btn.disabled=true;const st=$('impSt');let ok=0;
+  for(let i=0;i<locais.length;i+=100){
+    const lote=locais.slice(i,i+100).map(c=>({id:c.id,dados:limpa(c),atualizado_em:new Date().toISOString(),atualizado_por:quem}));
+    const r=await SB.from('clientes').upsert(lote);if(r.error){st.textContent='Falhou: '+r.error.message;btn.disabled=false;return}
+    ok+=lote.length;st.textContent=ok+' de '+locais.length+' enviados…';
+  }
+  st.textContent=ok+' clientes enviados para a nuvem.';await entrarDados();
+}
+async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
+async function entrarDados(){
+  try{
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);
+    if(!all.length){const loc=await locaisDoMac();
+      $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
+      if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
+    }else{$('note').innerHTML='';backupLocal()}
+    if(!canal){canal=SB.channel('clientes').on('postgres_changes',{event:'*',schema:'public',table:'clientes'},p=>{
+      if(p.eventType==='DELETE'){all=all.filter(c=>c.id!==p.old.id)}
+      else{const n=Object.assign({},p.new.dados,{id:p.new.id,atualizadoEm:Date.parse(p.new.atualizado_em)});const k=all.findIndex(c=>c.id===n.id);if(k>=0)all[k]=n;else all.push(n)}
+      if(!$('pane').classList.contains('on')){fillSelects();render()}
+    }).subscribe()}
+  }catch(e){
+    online=false;all=await locaisDoMac();status('Sem conexão com a nuvem: mostrando a cópia deste computador (só leitura)',false);
+  }
+  fillSelects();render();
+}
+async function iniciar(){
+  const {data}=await SB.auth.getSession();
+  if(data&&data.session){quem=data.session.user.email;$('login').classList.remove('on');await entrarDados()}
+  else{$('login').classList.add('on');setTimeout(()=>$('lEmail').focus(),50)}
+}
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textContent='';$('lBtn').disabled=true;
+  const r=await SB.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lSenha').value});
+  $('lBtn').disabled=false;
+  if(r.error){const m=r.error.message||'';$('lErr').textContent=m==='Invalid login credentials'?'E-mail ou senha incorretos.':/fetch|network/i.test(m)?'Sem conexão com a internet.':m;return}
+  $('lSenha').value='';iniciar();
+});
+$('pasta').onclick=()=>api.mostrarPasta();
+$('pasta').textContent='Cópia local';
+iniciar();
+render();
+}
+</script>
+</body>
+</html>
