@@ -1174,9 +1174,11 @@ function ir(v){
 function homeRender(){
   const box=$('home');if(!box||box.hidden)return;const t=today(),a7=addD(t,7),a2=addD(t,2);
   const I=typeof intim!=='undefined'?intim:[],TT=typeof tarefas!=='undefined'?tarefas:[],AG=typeof agev!=='undefined'?agev:[],CB=typeof cobr!=='undefined'?cobr:[],W=typeof wres!=='undefined'?wres:[];
-  const pzHoje=I.filter(i=>i.status==='prazo'&&i.prazo===t),pzAtr=I.filter(i=>i.status==='prazo'&&i.prazo<t),pz7=I.filter(i=>i.status==='prazo'&&i.prazo>t&&i.prazo<=a7).sort((a,b)=>a.prazo.localeCompare(b.prazo));
+  const _u=L=>{const m=new Map();for(const i of L){const k=(i.processo_mask||i.id)+'|'+i.prazo;if(!m.has(k))m.set(k,i)}return [...m.values()]};
+  const pzHoje=_u(I.filter(i=>i.status==='prazo'&&i.prazo===t)),pzAtr=_u(I.filter(i=>i.status==='prazo'&&i.prazo<t)).sort((a,b)=>a.prazo.localeCompare(b.prazo)),pz7=_u(I.filter(i=>i.status==='prazo'&&i.prazo>t&&i.prazo<=a7)).sort((a,b)=>a.prazo.localeCompare(b.prazo));
   const tfHoje=TT.filter(x=>!x.feito&&x.data===t),tfAtr=TT.filter(x=>!x.feito&&x.data<t);
-  const novas=I.filter(i=>i.status==='nova');
+  const novas=I.filter(i=>i.status==='nova'&&i.data_disp>=addD(t,-7));
+  const uniq=L=>{const m=new Map();for(const i of L){const k=(i.processo_mask||i.id)+'|'+i.prazo;if(!m.has(k))m.set(k,i)}return [...m.values()]};
   const ev=AG.filter(e=>{const d=String(e.inicio).slice(0,10);return d>=t&&d<=a7}).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
   const A=CB.filter(b=>typeof ativa==='function'?ativa(b):true);const m=t.slice(0,7);
   const receb=A.filter(b=>PAGO.has(b.status)&&(b.pago_em||'').startsWith(m)).reduce((s,b)=>s+Number(b.valor||0),0);
@@ -1196,7 +1198,7 @@ function homeRender(){
     <button class="kpi ${pzHoje.length?'alert':''}" data-go="calendario"><b>${pzHoje.length}</b><span>Prazos vencendo hoje</span></button>
     <button class="kpi ${pzAtr.length+tfAtr.length?'alert':''}" data-go="calendario"><b>${pzAtr.length+tfAtr.length}</b><span>Atrasados (prazos e tarefas)</span></button>
     <button class="kpi" data-go="calendario"><b>${tfHoje.length}</b><span>Tarefas para hoje</span></button>
-    <button class="kpi" data-go="intimacoes"><b>${novas.length}</b><span>Intimações novas</span></button>
+    <button class="kpi" data-go="intimacoes"><b>${novas.length}</b><span>Intimações novas (7 dias)</span></button>
     <button class="kpi ok" data-go="financeiro"><b>${brl(receb)}</b><span>Recebido no mês</span></button>
     <button class="kpi ${venc?'alert':''}" data-go="financeiro"><b>${brl(venc)}</b><span>Vencido no Asaas</span></button>
   </div>
