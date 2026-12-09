@@ -1220,7 +1220,7 @@ function homeRender(){
   const qa=(id,ico,t,cls)=>`<button class="qa ${cls||''}" data-qa="${id}"><span class="qc">${ic(ico,24)}</span><span>${t}</span></button>`;
   box.innerHTML=`
   <header class="hero">
-    <div class="hrow"><div class="av">AV</div><div class="hic"><button class="ib" data-qa="olho" aria-label="${oc?'Mostrar valores':'Ocultar valores'}">${ic(oc?'eyeoff':'eye')}</button><button class="ib" data-qa="busca" aria-label="Buscar cliente">${ic('search')}</button><button class="ib bell" data-qa="intim" aria-label="Intimações">${ic('int')}${novas.length?'<i>'+novas.length+'</i>':''}</button></div></div>
+    <div class="hrow"><div class="logo hlogo"><img src="pena.png" alt=""><span class="sep"></span><div><div class="vt">VARTULI</div><div class="ad">ADVOGADOS</div></div></div><div class="hic"><button class="ib" data-qa="olho" aria-label="${oc?'Mostrar valores':'Ocultar valores'}">${ic(oc?'eyeoff':'eye')}</button><button class="ib" data-qa="busca" aria-label="Buscar cliente">${ic('search')}</button><button class="ib bell" data-qa="intim" aria-label="Intimações">${ic('int')}${novas.length?'<i>'+novas.length+'</i>':''}</button></div></div>
     <h1>${saud}${nome?', '+nome:''}</h1>
     <p class="hdate">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</p>
   </header>
@@ -1279,7 +1279,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-07';
+const APP_VER='2026-12-09-08';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1297,6 +1297,7 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .legacy{display:none!important}
 #home .hero{background:radial-gradient(120% 140% at 100% 0%,#4a3920 0%,#2a2116 45%,#1b150d 100%);color:#f6efdf;padding:calc(18px + env(safe-area-inset-top)) max(22px,calc((100vw - 1080px)/2)) 34px}
 .hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.hlogo{gap:11px}.hlogo img{height:44px!important}.hlogo .sep{height:36px!important}.hlogo .vt{font-size:23px!important}.hlogo .ad{font-size:8.5px!important;margin-top:6px!important;letter-spacing:.58em!important}
 .av{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font:600 15px/1 Cinzel,serif;letter-spacing:.06em;color:#e7d3a3;border:1px solid rgba(231,211,163,.35)}
 .hic{display:flex;gap:6px}
 .ib{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#f6efdf;display:grid;place-items:center;cursor:pointer}
