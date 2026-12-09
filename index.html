@@ -78,6 +78,7 @@ button{cursor:pointer}
   <select id="fStatus" aria-label="Status"><option value="Ativo">Ativos</option><option value="Arquivado">Arquivados</option><option value="Ex-cliente">Ex-clientes</option><option value="">Todos</option></select>
   <select id="fArea" aria-label="Área"><option value="">Todas as áreas</option></select>
   <select id="fSit" aria-label="Situação"><option value="">Toda situação</option></select>
+  <select id="fSis" aria-label="Sistema"><option value="">Todos os sistemas</option></select>
   <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option><option value="comdrive">Com pasta no Drive</option><option value="semdrive">Sem pasta no Drive</option></select>
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn" id="exp">Exportar planilha</button>
@@ -208,6 +209,7 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
   <button class="btn pri" id="lBtn" type="submit">Entrar</button>
   <div class="err" id="lErr"></div>
 </form></div>
+<datalist id="dlSis"><option>PJe</option><option>eproc</option><option>e-SAJ</option><option>JPe</option><option>SEEU</option><option>Projudi</option><option>STJ</option><option>STF</option><option>TST</option><option>PJe-JT</option><option>SEI</option><option>Físico</option></datalist>
 <script src="supabase.js"></script>
 
 <script>
@@ -219,7 +221,11 @@ const coll=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtD=s=>/^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):(s||'');
 let all=[],loaded=false,cur=null,sortK='nome',sortD=1;
-let stat={status:'Ativo',area:'',sit:'',desc:''};
+let stat={status:'Ativo',area:'',sit:'',desc:'',sis:''};
+const SIS_PADRAO=['PJe','eproc','e-SAJ','JPe','SEEU','Projudi','STJ','STF','TST','PJe-JT','SEI','Físico'];
+function sisN(s){const t=String(s||'').trim();if(!t)return '';const k=t.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const m={pje:'PJe',pjejt:'PJe-JT',eproc:'eproc',esaj:'e-SAJ',saj:'e-SAJ',jpe:'JPe',seeu:'SEEU',projudi:'Projudi',estj:'STJ',stj:'STJ',estf:'STF',stf:'STF',tst:'TST',sei:'SEI',fisico:'Físico',fsico:'Físico'};
+  return m[k]||t}
 const COLS=[['num','Nº','n'],['nome','Cliente',''],['area','Área','hide-s'],['situacao','Situação',''],['proc','Processos','hide-s'],['comarca','Comarca','hide-s'],['prazo','Próx. prazo',''],['status','Status','hide-s']];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 
@@ -241,6 +247,7 @@ function filtered(){
     if(stat.desc==='sem'&&(c.grupoDesc||!c.grupo))return false;
     if(stat.desc==='com'&&!c.grupoDesc)return false;
     if(stat.desc==='semgrupo'&&c.grupo)return false;
+    if(stat.sis){const ss=(c.processos||[]).map(p=>sisN(p.sistema)).filter(Boolean);if(stat.sis==='__sem'?ss.length:!ss.includes(stat.sis))return false}
     if(stat.desc==='comdrive'&&!(c.pastaDrive&&c.pastaDrive.id))return false;
     if(stat.desc==='semdrive'&&c.pastaDrive&&c.pastaDrive.id)return false;
     if(q.length){const h=c._h||(c._h=hay(c));return q.every(w=>h.includes(w))}
@@ -260,6 +267,10 @@ function renderNums(){
 function fillSelects(){
   const opt=(id,vals,first)=>{const v=$(id).value;$(id).innerHTML=`<option value="">${first}</option>`+vals.map(x=>`<option>${esc(x)}</option>`).join('');$(id).value=v};
   opt('fArea',[...new Set(all.map(c=>c.area).filter(Boolean))].sort(coll.compare),'Todas as áreas');
+  {const v=$('fSis').value;const usados=new Set(all.flatMap(c=>(c.processos||[]).map(p=>sisN(p.sistema))).filter(Boolean));
+   const lista=[...new Set([...SIS_PADRAO,...usados])].sort(coll.compare);
+   const cont=s=>all.filter(c=>(!stat.status||c.status===stat.status)&&(c.processos||[]).some(p=>sisN(p.sistema)===s)).length;
+   $('fSis').innerHTML='<option value="">Todos os sistemas</option>'+lista.map(s=>`<option value="${esc(s)}">${esc(s)} (${cont(s)})</option>`).join('')+'<option value="__sem">Sem sistema informado</option>';$('fSis').value=v}
   opt('fSit',[...new Set(all.map(c=>c.situacao).filter(Boolean))].sort(coll.compare),'Toda situação');
 }
 function render(){
@@ -277,13 +288,15 @@ $('fStatus').onchange=e=>{stat.status=e.target.value;render()};
 $('fArea').onchange=e=>{stat.area=e.target.value;render()};
 $('fSit').onchange=e=>{stat.sit=e.target.value;render()};
 $('fDesc').onchange=e=>{stat.desc=e.target.value;render()};
+$('fSis').onchange=e=>{stat.sis=e.target.value;render()};
+$('fStatus').addEventListener('change',()=>fillSelects());
 $('rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)open(tr.dataset.id)});
 $('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)open(tr.dataset.id)}});
 
 /* ---------- ficha ---------- */
 const PF=[['numero','Nº do processo','w2'],['natureza','Natureza',''],['juizo','Juízo / órgão',''],['comarca','Comarca',''],['sistema','Sistema',''],['prazo','Prazo fatal','date'],['prioridade','Prioridade',''],['resp','Responsável',''],['ultimaMov','Última movimentação','w2'],['providencia','Providência pendente','w2']];
-function procHTML(p,i){return `<div class="proc" data-i="${i}"><button type="button" class="x" data-del="${i}">Remover</button><div class="grid">${PF.map(([k,t,c])=>`<label class="${c==='w2'?'w2':''}">${t}<input data-f="${k}" ${c==='date'?'type="date"':''} value="${esc(c==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k]||'')?'':p[k]||'')}">${c==='date'&&p[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k])?`<span class="hint">Anotado: ${esc(p[k])}</span>`:''}</label>`).join('')}</div></div>`}
-function readProcs(){return [...$('procs').querySelectorAll('.proc')].map(d=>{const p={};d.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())p[i.dataset.f]=i.value.trim()});return p}).filter(p=>Object.keys(p).length)}
+function procHTML(p,i){return `<div class="proc" data-i="${i}"><button type="button" class="x" data-del="${i}">Remover</button><div class="grid">${PF.map(([k,t,c])=>`<label class="${c==='w2'?'w2':''}">${t}<input data-f="${k}" ${c==='date'?'type="date"':''}${k==='sistema'?' list="dlSis"':''} value="${esc(c==='date'&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k]||'')?'':p[k]||'')}">${c==='date'&&p[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(p[k])?`<span class="hint">Anotado: ${esc(p[k])}</span>`:''}</label>`).join('')}</div></div>`}
+function readProcs(){return [...$('procs').querySelectorAll('.proc')].map(d=>{const p={};d.querySelectorAll('[data-f]').forEach(i=>{if(i.value.trim())p[i.dataset.f]=i.value.trim()});if(p.sistema)p.sistema=sisN(p.sistema);return p}).filter(p=>Object.keys(p).length)}
 function genDesc(){const ps=readProcs();$('gd').textContent=ps.length?ps.map(p=>[p.numero,p.natureza,p.juizo,p.comarca,p.sistema].filter(Boolean).join(' | ')).join('\n'):'Inclua ao menos um processo para gerar a descrição.'}
 function nextNum(area){const used=new Set(all.flatMap(c=>[c.num,...(c.outrosNums||[])]));const r={'Cível':[1,499],'Criminal':[500,999],'Administrativo':[1200,1299],'Trabalhista':[1500,1599]}[area]||[1,499];for(let n=r[0];n<=r[1];n++)if(!used.has(n))return n;return ''}
 const RAIZ='https://drive.google.com/drive/folders/1qKWAKJm1ZX66HaJv49Ne5Jxiqj54Zq5G';
