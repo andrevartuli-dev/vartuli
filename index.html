@@ -83,6 +83,7 @@ button{cursor:pointer}
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn ibtn" id="iBtn">Intimações</button>
   <button class="btn" id="fBtn">Financeiro</button>
+  <button class="btn" id="wBtn" title="Pede uma nova leitura dos grupos de WhatsApp">Sincronizar WhatsApp</button><span class="hint" id="wUlt" style="font-size:12px;max-width:260px;line-height:1.25"></span>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
   <button class="btn" id="pasta" title="Mostrar o arquivo de dados no Finder">Pasta de dados</button>
@@ -166,6 +167,7 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <div id="procs"></div>
     <button type="button" class="btn" id="addProc">+ Adicionar processo</button>
     <h3>Grupo no WhatsApp</h3>
+    <div id="cwBox"></div>
     <div class="grid">
       <label class="w2">Nome do grupo<input id="e_grupo"></label>
       <label class="w2">Descrição atual do grupo<textarea id="e_gdesc" rows="2"></textarea></label>
@@ -393,7 +395,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);finCliente(cur);waCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -482,7 +484,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -726,6 +728,25 @@ $('fChaveSalvar').onclick=async()=>{const v=$('fChave').value.trim();if(!v){toas
 $('fSync').onclick=async()=>{const b=$('fSync');b.disabled=true;b.textContent='Sincronizando…';
   try{const r=await SB.rpc('asaas_buscar');if(r.error)throw r.error;const z=await SB.rpc('zapsign_buscar');if(!r.data&&!(z.data)){toast('Falta a chave do Asaas ou o token da ZapSign');$('fCfg').style.display='block'}else{for(let i=0;i<24;i++){await new Promise(x=>setTimeout(x,5000));const p=await SB.rpc('asaas_processar');if(p.error)throw p.error;const q=z.data?await SB.rpc('zapsign_processar'):{data:0};if(i>2&&!p.data&&!(q&&q.data))break;if(i%3===2)carregarFin()}await carregarFin();toast('Financeiro atualizado')}}
   catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Sincronizar agora'};
+
+let wres=[],wsync=[],wCanal=null;
+const fmtDH=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+async function carregarWa(){
+  try{
+    const [a,b]=await Promise.all([SB.from('whatsapp_resumos').select('*').order('ultima_msg_em',{ascending:false}).range(0,1999),SB.from('whatsapp_sync').select('*').order('id',{ascending:false}).limit(20)]);
+    if(a.error)throw a.error;if(b.error)throw b.error;wres=a.data;wsync=b.data;waStatus();if(cur)waCliente(cur);
+    if(!wCanal){wCanal=SB.channel('wa').on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_sync'},()=>{clearTimeout(carregarWa.t);carregarWa.t=setTimeout(carregarWa,1500)}).on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_resumos'},()=>{clearTimeout(carregarWa.t);carregarWa.t=setTimeout(carregarWa,3000)}).subscribe()}
+  }catch(e){console.warn('whatsapp',e)}
+}
+function waStatus(){const el=$('wUlt');if(!el)return;const feito=wsync.find(x=>x.status==='feito'&&x.ate);const run=wsync.find(x=>x.status==='rodando');const ped=wsync.find(x=>x.status==='pedido');
+  let t=feito?'WhatsApp sincronizado até <b>'+fmtDH(feito.ate)+'</b>':'WhatsApp ainda não sincronizado';
+  if(run)t+='<br>Sincronizando agora (desde '+fmtDH(run.iniciado_em)+')…';else if(ped)t+='<br>Pedido às '+fmtDH(ped.pedido_em).slice(-5)+', na fila';
+  el.innerHTML=t;const b=$('wBtn');if(b){b.disabled=!!(run||ped);b.textContent=run?'Sincronizando WhatsApp…':ped?'Sincronização pedida':'Sincronizar WhatsApp'}}
+function waCliente(c){const box=$('cwBox');if(!box)return;if(!c){box.innerHTML='';return}
+  const L=wres.filter(w=>w.cliente_id===c.id||(c.grupo&&norm(w.grupo)===norm(c.grupo)));const feito=wsync.find(x=>x.status==='feito'&&x.ate);
+  const ate='<p class="hint">Leitura do WhatsApp sincronizada até '+(feito?fmtDH(feito.ate):'(ainda não sincronizado)')+'.</p>';
+  box.innerHTML=L.length?L.map(w=>`<div class="ci"><b>${esc(w.grupo)}</b>${w.ultima_msg_em?' · última mensagem '+fmtDH(w.ultima_msg_em):''}${w.resumo?'<div style="margin-top:4px">'+esc(w.resumo)+'</div>':''}${w.pendente?'<div style="margin-top:4px;color:var(--red)"><b>Pendente:</b> '+esc(w.pendente)+'</div>':''}${w.sem_resposta_desde?'<div class="hint">Sem resposta do escritório desde '+fmtDH(w.sem_resposta_desde)+'</div>':''}</div>`).join('')+ate:'<p class="hint">Nenhuma leitura deste grupo ainda.</p>'+ate}
+$('wBtn').onclick=async()=>{const r=await SB.rpc('whatsapp_pedir',{p_por:quem});if(r.error){toast('Não pediu: '+r.error.message);return}toast('Sincronização do WhatsApp pedida. Ela roda na próxima leitura (até 1 hora) com o Mac ligado.');carregarWa()};
 function finCliente(c){const box=$('cfBox');if(!box)return;if(!c){box.innerHTML='';return}
   const L=cobr.filter(b=>ativa(b)&&b.cliente_id===c.id).sort((a,b)=>(b.vencimento||'').localeCompare(a.vencimento||''));const C=contr.filter(x=>x.cliente_id===c.id);
   const s=f=>L.filter(f).reduce((t,b)=>t+(Number(b.valor)||0),0);
