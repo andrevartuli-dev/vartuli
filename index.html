@@ -1228,7 +1228,7 @@ function homeRender(){
     <button class="today" data-qa="prazos">
       <div><span class="tl">Hoje</span><b class="big">${pzHoje.length} ${pzHoje.length===1?'prazo vence':'prazos vencem'}</b><span class="tsub">${urg?`<em>${pzAtr.length+tfAtr.length} atrasado(s)</em> · `:''}${tfHoje.length} tarefa(s) · ${ev.filter(e=>String(e.inicio).slice(0,10)===t).length} compromisso(s)</span></div>${ic('chev',22)}
     </button>
-    <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}${qa('calculadora','calc','Calcular prazo')}${qa('processos','proc','Processos')}${qa('agenda','ag','Agenda')}${qa('leads','lead','Leads')}${qa('relatorios','rel','Relatórios')}</div>
+    <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}${qa('calculadora','calc','Calcular prazo')}${qa('processos','proc','Processos')}${qa('agenda','ag','Agenda')}${qa('leads','lead','Leads')}${qa('relatorios','rel','Relatórios')}${qa('intim','int','Intimações')}</div>
     <p class="rotina">${($('tUlt')||{}).innerHTML||''}</p>
     <div class="grid">
       ${sec('calendario','Prazos e tarefas',(pzAtr.length||pzHoje.length||tfAtr.length||tfHoje.length)?`<ul class="rl">${[...pzAtr.map(linP),...pzHoje.map(linP),...tfAtr.slice(0,6).map(linT),...tfHoje.slice(0,8).map(linT)].slice(0,10).join('')}</ul>`:vz('Nada vencendo hoje.'))}
@@ -1279,7 +1279,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-06';
+const APP_VER='2026-12-09-07';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1309,9 +1309,10 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .today .tl{display:block;font-size:14px;color:var(--mute)}
 .today .big{display:block;font-size:24px;font-weight:700;letter-spacing:-.01em;margin:4px 0}
 .today .tsub{font-size:13.5px;color:var(--mute)}.today em{color:#c0392b;font-style:normal;font-weight:600}
-.qas{display:flex;gap:14px;overflow-x:auto;padding:22px 2px 6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.qas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:22px 2px 6px}
+@media(min-width:900px){.qas{grid-template-columns:repeat(9,1fr)}}
 .qas::-webkit-scrollbar{display:none}
-.qa{flex:none;width:76px;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:center;scroll-snap-align:start}
+.qa{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:center;scroll-snap-align:start}
 .qc{width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;transition:transform .12s,background .12s}
 .qa:hover .qc{background:#ebe5da}.qa:active .qc{transform:scale(.94)}
 .qa.pri .qc{background:linear-gradient(145deg,#b8955a,#8a6d39);color:#fff}
