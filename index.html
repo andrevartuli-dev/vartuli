@@ -175,6 +175,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <h3>Arquivos do cliente</h3>
     <div id="arqBox" class="arq"></div>
     <label style="margin-top:10px">Link da pasta no Google Drive<input id="e_drive" placeholder="Cole aqui o link da pasta do cliente no Drive"></label>
+    <h3>Movimentações (DataJud do CNJ)</h3>
+    <div id="cmBox"></div>
     <h3>Intimações no DJEN</h3>
     <div id="ciBox"></div>
     <h3>Observações</h3>
@@ -222,6 +224,7 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
 .calc b{color:var(--ink)}
 .ibtn .bd{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:6px;padding:0 5px;text-align:center}
 .ci{font-size:13px;border-top:1px solid var(--line);padding:6px 0}
+.ci .sm{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 </style>
 <section class="ip" id="ip" aria-label="Intimações e prazos">
   <div class="ph"><h2>Intimações e prazos</h2><span class="hint" id="iUlt"></span><button class="btn" id="iBuscar">Buscar no DJEN agora</button><button class="btn" id="iFechar">Fechar</button></div>
@@ -322,7 +325,7 @@ function render(){
   $('count').textContent=L.length+' de '+all.length+' clientes';
   $('rows').innerHTML=L.map(c=>{const ps=c.processos||[],pz=nextPrazo(c);
     const st=c.status==='Ativo'?'':`<span class="tag ${c.status==='Ex-cliente'?'ex':'arq'}">${esc(c.status)}</span>`;
-    return `<tr data-id="${esc(c.id)}" tabindex="0"><td class="n">${esc(c.num)}</td><td><span class="nm">${esc(c.nome)}</span>${c.pastaDrive&&c.pastaDrive.id?'<span class="dtag" title="Pasta no Google Drive">Drive</span>':''}${(c.partes||[]).length?`<span class="sm">+ ${esc(c.partes.join('; '))}</span>`:''}</td><td class="hide-s">${esc(c.area)}</td><td>${c.situacao?`<span class="tag ${c.situacao==='PRESO'?'preso':''}">${esc(c.situacao)}</span>`:''}</td><td class="hide-s">${ps.length?'<span class="pn">'+esc(ps[0].numero||ps[0].natureza||'')+'</span>'+(ps.length>1?`<span class="sm">+ ${ps.length-1} processo(s)</span>`:''):'<span class="sm">sem processo</span>'}</td><td class="hide-s">${esc(val(c,'comarca'))}</td><td class="pz ${pz&&pz<=soon?'hot':''}">${esc(fmtD(pz))}</td><td class="hide-s">${st||'Ativo'}</td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">Nenhum cliente com esses filtros.</td></tr>`;
+    return `<tr data-id="${esc(c.id)}" tabindex="0"><td class="n">${esc(c.num)}</td><td><span class="nm">${esc(c.nome)}</span>${c.pastaDrive&&c.pastaDrive.id?'<span class="dtag" title="Pasta no Google Drive">Drive</span>':''}${typeof movNovos!=='undefined'&&movNovos.get(c.id)?'<span class="dtag" style="border-color:var(--red);color:var(--red)" title="Movimentações novas no DataJud">'+movNovos.get(c.id)+' mov. nova(s)</span>':''}${typeof intim!=='undefined'&&intim.some(i=>i.cliente_id===c.id&&i.status==='nova')?'<span class="dtag" style="background:var(--br);color:#fff" title="Intimação nova no DJEN">Intimação nova</span>':''}${(c.partes||[]).length?`<span class="sm">+ ${esc(c.partes.join('; '))}</span>`:''}</td><td class="hide-s">${esc(c.area)}</td><td>${c.situacao?`<span class="tag ${c.situacao==='PRESO'?'preso':''}">${esc(c.situacao)}</span>`:''}</td><td class="hide-s">${ps.length?'<span class="pn">'+esc(ps[0].numero||ps[0].natureza||'')+'</span>'+(ps.length>1?`<span class="sm">+ ${ps.length-1} processo(s)</span>`:''):'<span class="sm">sem processo</span>'}</td><td class="hide-s">${esc(val(c,'comarca'))}</td><td class="pz ${pz&&pz<=soon?'hot':''}">${esc(fmtD(pz))}</td><td class="hide-s">${st||'Ativo'}</td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">Nenhum cliente com esses filtros.</td></tr>`;
 }
 
 $('head').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=1}render()});
@@ -352,7 +355,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);movCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -441,7 +444,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -480,6 +483,7 @@ function calcPrazo(disp,dias,uteis,susp){
   while(!util(d)||(susp&&recesso(d)))d=mais1(d);
   return {pub:dISO(pub),ini:dISO(ini),fim:dISO(d)};
 }
+const txtLimpo=s=>{const d=document.createElement('textarea');d.innerHTML=String(s||'').replace(/<\/(tr|p|div|table|li)>|<br\s*\/?>|<\/br>/gi,'\n').replace(/<\/td>/gi,' ').replace(/<[^>]+>/g,'');return d.value.replace(/\n{3,}/g,'\n\n').trim()};
 const diasAte=s=>Math.round((dPar(s)-dPar(today()))/864e5);
 function chipPrazo(i){if(i.status==='cumprido')return '<span class="chip ok">Cumprido</span>';if(!i.prazo)return '';const n=diasAte(i.prazo);
   const c=n<0?'vencido':n<=2?'urg':n<=7?'prox':'prazo';const t=n<0?'Vencido há '+(-n)+' dia(s)':n===0?'Vence hoje':n===1?'Vence amanhã':'Vence em '+n+' dias';
@@ -519,7 +523,7 @@ function iRender(){
     return `<div class="it ${i.status==='nova'?'nova':''}" data-id="${i.id}">
       <div class="l1"><b>${fmtD(i.data_disp)}</b><span>${esc(i.tribunal||'')}</span><span>${esc(i.tipo_documento||i.tipo_comunicacao||'')}</span>${cli}${i.status==='nova'?'<span class="chip nova">Nova</span>':''}${chipPrazo(i)}</div>
       <div class="l2">${esc(i.processo_mask||i.processo||'')} · ${esc(i.orgao||'')}${i.classe?' · '+esc(i.classe):''}${i.resp?' · Resp.: '+esc(i.resp):''}${i.prazo_obs?' · '+esc(i.prazo_obs):''}</div>
-      <details><summary>Ver texto da intimação</summary><div class="tx">${esc(i.texto||'')}</div></details>
+      <details><summary>Ver texto da intimação</summary><div class="tx">${esc(txtLimpo(i.texto))}</div></details>
       <div class="ac">
         <label>Prazo (dias)<input type="number" min="1" max="365" class="pD" style="width:80px" value="${crim?5:15}"></label>
         <label>Contagem<select class="pU"><option value="u" ${crim?'':'selected'}>dias úteis</option><option value="c" ${crim?'selected':''}>dias corridos</option></select></label>
@@ -569,6 +573,21 @@ $('iBuscar').onclick=async()=>{const b=$('iBuscar');b.disabled=true;b.textConten
 function intimCliente(c){const box=$('ciBox');if(!box)return;const L=intim.filter(i=>c&&i.cliente_id===c.id).slice(0,10);
   box.innerHTML=L.length?L.map(i=>`<div class="ci"><b>${fmtD(i.data_disp)}</b> · ${esc(i.tribunal||'')} · ${esc(i.tipo_documento||i.tipo_comunicacao||'')} · ${esc(i.processo_mask||'')} ${i.status==='nova'?'<span class="chip nova">Nova</span>':''} ${chipPrazo(i)}</div>`).join('')+'<button type="button" class="btn" id="ciVer" style="margin-top:6px">Abrir intimações deste cliente</button>':'<p class="hint">Nenhuma intimação no DJEN para este cliente nos últimos 30 dias.</p>';
   const v=$('ciVer');if(v)v.onclick=()=>{close();iTab='todas';$('iq').value=c.nome;iRender();$('ip').classList.add('on')}}
+
+/* ---------- movimentações do DataJud ---------- */
+let movNovos=new Map();
+async function carregarMovNovos(){try{const r=await SB.from('movimentos').select('cliente_id').eq('novo',true).limit(5000);if(r.error)throw r.error;movNovos=new Map();for(const m of r.data){if(m.cliente_id)movNovos.set(m.cliente_id,(movNovos.get(m.cliente_id)||0)+1)}render()}catch(e){console.warn('movimentos',e)}}
+async function movCliente(c){const box=$('cmBox');if(!box)return;if(!c){box.innerHTML='';return}box.innerHTML='<p class="hint">Carregando…</p>';
+  try{
+    const [m,p]=await Promise.all([SB.from('movimentos').select('*').eq('cliente_id',c.id).order('data',{ascending:false}).limit(20),SB.from('processos_dj').select('*').eq('cliente_id',c.id)]);
+    if(m.error)throw m.error;
+    const ps=(p.data||[]);
+    const cab=ps.length?ps.map(x=>`<div class="ci"><b>${esc(x.tribunal||'')}</b> · ${esc(x.classe||'')} · ${esc(x.orgao||'')}<span class="sm">${x.achado===false?'Não encontrado na base pública do CNJ (pode estar em segredo de justiça ou ainda não enviado pelo tribunal).':x.ultima_atualizacao?'Base do CNJ atualizada pelo tribunal em '+new Date(x.ultima_atualizacao).toLocaleDateString('pt-BR'):x.verificado_em?'':'Ainda não consultado; a consulta automática roda de madrugada.'}</span></div>`).join(''):'<p class="hint">Nenhum processo com número completo cadastrado para consultar.</p>';
+    const L=m.data||[];
+    box.innerHTML=cab+(L.length?L.map(x=>`<div class="ci">${x.novo?'<span class="chip nova">Nova</span> ':''}<b>${new Date(x.data).toLocaleDateString('pt-BR')}</b> · ${esc(x.nome)}${x.complemento?' <span class="sm">'+esc(x.complemento)+'</span>':''}</div>`).join(''):'');
+    if(L.some(x=>x.novo)){await SB.from('movimentos').update({novo:false}).eq('cliente_id',c.id).eq('novo',true);movNovos.delete(c.id);render()}
+  }catch(e){box.innerHTML='<p class="hint">Não carregou as movimentações.</p>'}
+}
 
 async function iniciar(){
   const {data}=await SB.auth.getSession();
