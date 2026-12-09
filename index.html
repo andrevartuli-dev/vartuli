@@ -83,6 +83,7 @@ button{cursor:pointer}
   <button class="btn pri" id="novo">+ Novo cliente</button>
   <button class="btn ibtn" id="iBtn">Intimações</button>
   <button class="btn" id="fBtn">Financeiro</button>
+  <button class="btn pri" id="cBtn">Calendário e tarefas <span class="ibadge" id="cBadge" style="display:none"></span></button>
   <button class="btn" id="aBtn">Agenda</button>
   <button class="btn" id="wBtn" title="Pede uma nova leitura dos grupos de WhatsApp">Sincronizar WhatsApp</button><span class="hint" id="wUlt" style="font-size:12px;max-width:260px;line-height:1.25"></span>
   <button class="btn" id="exp">Exportar planilha</button>
@@ -201,6 +202,16 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
   </div>
 </aside>
 <style>
+.calwrap{display:grid;grid-template-columns:minmax(420px,1.2fr) minmax(320px,1fr);gap:18px;padding:14px 20px;overflow:auto;flex:1}
+@media (max-width:900px){.calwrap{grid-template-columns:1fr}}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calg .dw{font-size:11px;color:var(--mute);text-align:center;padding:2px 0;text-transform:uppercase}
+.calg .d{min-height:74px;border:1px solid var(--line);border-radius:8px;padding:4px 5px;background:var(--card);cursor:pointer;font-size:12px;position:relative}
+.calg .d.fora{opacity:.4}.calg .d.hoje{outline:2px solid var(--br)}.calg .d.sel{background:var(--br2)}
+.calg .d .n{font-weight:bold;font-size:13px}.calg .d .tg{display:block;border-radius:10px;padding:0 6px;margin-top:2px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calg .d .tg.pz{background:var(--red);color:#fff}.calg .d .tg.tf{border:1px solid var(--br);color:var(--br)}.calg .d .tg.ev{background:var(--line);color:var(--ink)}
+.tfi{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:7px 0;font-size:14px}.tfi input{margin-top:3px;width:18px;height:18px}.tfi.ok .tt{text-decoration:line-through;color:var(--mute)}
+.ibadge{display:inline-block;min-width:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;padding:0 5px;margin-left:4px}
 .ip{position:fixed;inset:0;z-index:22;background:var(--bg);display:none;flex-direction:column}
 .ip.on{display:flex}
 .ip .ph{flex-wrap:wrap}
@@ -258,6 +269,10 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
 .st{font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
 .st.pago{color:var(--ok);border-color:var(--ok)}.st.venc{background:var(--red);color:#fff;border-color:var(--red)}.st.aberto{color:var(--br);border-color:var(--br)}
 </style>
+<section class="ip" id="cp" aria-label="Calendário e tarefas">
+  <div class="ph"><h2>Calendário e tarefas</h2><button class="btn" id="cAnt">‹</button><b id="cMes" style="min-width:170px;text-align:center"></b><button class="btn" id="cProx">›</button><button class="btn" id="cHoje">Hoje</button><button class="btn" id="cFechar">Fechar</button></div>
+  <div class="calwrap"><div><div class="calg" id="cGrid"></div><p class="hint" style="margin:6px 2px">Vermelho: prazos que vencem no dia. Dourado: tarefas pendentes. Cinza: compromissos da agenda. Tarefas "Preparar" caem 2 dias úteis antes de cada prazo; "Protocolar", no dia.</p></div><div id="cDia"></div></div>
+</section>
 <section class="ip" id="ap" aria-label="Agenda">
   <div class="ph"><h2>Agenda</h2><span class="hint" id="aUlt"></span><a class="btn" href="https://calendar.google.com/calendar/r/agenda" target="_blank" rel="noopener">Abrir Google Agenda</a><button class="btn" id="aFechar">Fechar</button></div>
   <p class="hint" style="margin:8px 20px">Prazos, audiências, sessões e júris da Google Agenda (andrevartuli@gmail.com) ligados aos processos. Compromissos pessoais não aparecem aqui.</p>
@@ -492,7 +507,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();carregarMovNovos();carregarFin();carregarWa();carregarAg();carregarTarefas();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -736,6 +751,42 @@ $('fChaveSalvar').onclick=async()=>{const v=$('fChave').value.trim();if(!v){toas
 $('fSync').onclick=async()=>{const b=$('fSync');b.disabled=true;b.textContent='Sincronizando…';
   try{const r=await SB.rpc('asaas_buscar');if(r.error)throw r.error;const z=await SB.rpc('zapsign_buscar');if(!r.data&&!(z.data)){toast('Falta a chave do Asaas ou o token da ZapSign');$('fCfg').style.display='block'}else{for(let i=0;i<24;i++){await new Promise(x=>setTimeout(x,5000));const p=await SB.rpc('asaas_processar');if(p.error)throw p.error;const q=z.data?await SB.rpc('zapsign_processar'):{data:0};if(i>2&&!p.data&&!(q&&q.data))break;if(i%3===2)carregarFin()}await carregarFin();toast('Financeiro atualizado')}}
   catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Sincronizar agora'};
+
+let tarefas=[],tCanal=null,cMes=null,cSel=null;
+async function carregarTarefas(){try{let out=[],de=0;while(true){const r=await SB.from('tarefas').select('*').order('data').range(de,de+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;de+=1000}tarefas=out;cBadge();
+  if(!tCanal){tCanal=SB.channel('tf').on('postgres_changes',{event:'*',schema:'public',table:'tarefas'},()=>{clearTimeout(carregarTarefas.t);carregarTarefas.t=setTimeout(carregarTarefas,1200)}).subscribe()}
+  if($('cp').classList.contains('on'))cRender()}catch(e){console.warn('tarefas',e)}}
+function cBadge(){const t=today();const n=tarefas.filter(x=>!x.feito&&x.data<=t).length;const b=$('cBadge');if(b){b.style.display=n?'inline-block':'none';b.textContent=n}}
+const prazosDia=d=>(typeof intim!=='undefined'?intim:[]).filter(i=>i.status==='prazo'&&i.prazo===d);
+const tarefasDia=d=>tarefas.filter(x=>x.data===d);
+const eventosDia=d=>(typeof agev!=='undefined'?agev:[]).filter(e=>agDia(e)===d);
+function cRender(){const t=today();if(!cMes)cMes=t.slice(0,7);if(!cSel)cSel=t;
+  const [y,m]=cMes.split('-').map(Number);const ini=new Date(Date.UTC(y,m-1,1));const off=(ini.getUTCDay()+6)%7;const start=new Date(Date.UTC(y,m-1,1-off));
+  $('cMes').textContent=ini.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+  let h=['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<div class="dw">${x}</div>`).join('');
+  for(let k=0;k<42;k++){const dt=new Date(start.getTime()+k*864e5);const d=dt.toISOString().slice(0,10);const P=prazosDia(d),T=tarefasDia(d).filter(x=>!x.feito),E=eventosDia(d).filter(e=>!/^PRAZO/i.test(e.titulo||''));
+    h+=`<div class="d${d.slice(0,7)!==cMes?' fora':''}${d===t?' hoje':''}${d===cSel?' sel':''}" data-d="${d}"><span class="n">${dt.getUTCDate()}</span>${P.length?`<span class="tg pz">${P.length} prazo${P.length>1?'s':''}</span>`:''}${T.length?`<span class="tg tf">${T.length} tarefa${T.length>1?'s':''}</span>`:''}${E.length?`<span class="tg ev">${esc(E[0].titulo)}${E.length>1?' +'+(E.length-1):''}</span>`:''}</div>`}
+  $('cGrid').innerHTML=h;cDiaRender()}
+function cDiaRender(){const d=cSel,t=today();const dd=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const P=prazosDia(d),T=tarefasDia(d),E=eventosDia(d);const atras=d===t?tarefas.filter(x=>!x.feito&&x.data<t):[];
+  const linhaT=x=>`<div class="tfi${x.feito?' ok':''}"><input type="checkbox" data-tf="${x.id}" ${x.feito?'checked':''}><div><div class="tt">${esc(x.titulo)}</div><div class="hint">${[x.processo,x.cliente_id?'<a href="#" data-tcli="'+esc(x.cliente_id)+'">'+esc(nomeCli(x.cliente_id)||'')+'</a>':'',x.resp?'resp. '+esc(x.resp):'',x.feito&&x.feito_por?'feita por '+esc(x.feito_por):'',x.data<t&&!x.feito?'<b style="color:var(--red)">atrasada desde '+fmtD(x.data)+'</b>':''].filter(Boolean).join(' · ')}</div>${x.detalhe?'<div class="hint" style="font-size:12px">'+esc(x.detalhe)+'</div>':''}</div>${x.tipo==='manual'?`<button class="btn" data-tfdel="${x.id}" style="margin-left:auto;padding:2px 8px">×</button>`:''}</div>`;
+  const opts='<option value="">Cliente (opcional)…</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+  $('cDia').innerHTML=`<h3 style="margin:0 0 6px">${dd.charAt(0).toUpperCase()+dd.slice(1)}</h3>`
+   +(atras.length?`<h3 style="color:var(--red);margin:10px 0 2px">Atrasadas (${atras.length})</h3>${atras.map(linhaT).join('')}`:'')
+   +`<h3 style="margin:12px 0 2px">Prazos que vencem (${P.length})</h3>`+(P.length?P.map(i=>`<div class="ci"><span class="chip vencido">${fmtD(i.prazo)}</span> <b>${esc(nomeCli(i.cliente_id)||'Sem cliente')}</b> · ${esc(i.processo_mask||'')}<div class="hint">${esc(i.prazo_obs||'')}</div></div>`).join(''):'<p class="hint">Nenhum prazo vence neste dia.</p>')
+   +`<h3 style="margin:14px 0 2px">Tarefas (${T.filter(x=>!x.feito).length} pendente(s))</h3>`+(T.length?T.map(linhaT).join(''):'<p class="hint">Nenhuma tarefa neste dia.</p>')
+   +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><input id="tfNovo" placeholder="Nova tarefa para este dia" style="flex:1 1 220px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card)"><select id="tfCli" style="max-width:220px">${opts}</select><input id="tfResp" placeholder="Responsável" style="width:120px;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card)"><button class="btn pri" id="tfAdd">Adicionar</button></div>`
+   +`<h3 style="margin:14px 0 2px">Compromissos (${E.length})</h3>`+(E.length?E.map(e=>agLinha(e,true)).join(''):'<p class="hint">Nenhum compromisso na agenda.</p>');
+  $('tfAdd').onclick=async()=>{const v=$('tfNovo').value.trim();if(!v){toast('Escreva a tarefa');return}const r=await SB.from('tarefas').insert({data:cSel,titulo:v,cliente_id:$('tfCli').value||null,resp:$('tfResp').value.trim()||null,tipo:'manual',criado_por:quem});if(r.error){toast('Não salvou: '+r.error.message);return}toast('Tarefa adicionada');carregarTarefas()}}
+$('cBtn').onclick=()=>{cMes=null;cSel=null;cRender();$('cp').classList.add('on');carregarTarefas()};
+$('cFechar').onclick=()=>$('cp').classList.remove('on');
+$('cHoje').onclick=()=>{cMes=null;cSel=null;cRender()};
+const cMove=n=>{const [y,m]=cMes.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+n,1));cMes=d.toISOString().slice(0,7);cRender()};
+$('cAnt').onclick=()=>cMove(-1);$('cProx').onclick=()=>cMove(1);
+$('cGrid').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(!d)return;cSel=d.dataset.d;if(cSel.slice(0,7)!==cMes)cMes=cSel.slice(0,7);cRender()});
+$('cDia').addEventListener('change',async e=>{const c=e.target.closest('[data-tf]');if(!c)return;const f=c.checked;const r=await SB.from('tarefas').update({feito:f,feito_em:f?new Date().toISOString():null,feito_por:f?quem:null}).eq('id',Number(c.dataset.tf));if(r.error){toast('Falhou: '+r.error.message);c.checked=!f;return}const x=tarefas.find(t=>t.id===Number(c.dataset.tf));if(x){x.feito=f;x.feito_por=f?quem:null;if(f&&x.tipo==='protocolar'&&x.intimacao_id){await SB.from('intimacoes').update({status:'cumprido'}).eq('id',x.intimacao_id);const i=intim.find(i=>i.id===x.intimacao_id);if(i)i.status='cumprido';toast('Prazo marcado como cumprido')}}cBadge();cRender()});
+$('cDia').addEventListener('click',async e=>{const dl=e.target.closest('[data-tfdel]');if(dl){if(!confirm('Excluir esta tarefa?'))return;const r=await SB.from('tarefas').delete().eq('id',Number(dl.dataset.tfdel));if(r.error){toast('Falhou: '+r.error.message);return}carregarTarefas();return}
+  const a=e.target.closest('[data-tcli],[data-acli]');if(a){e.preventDefault();$('cp').classList.remove('on');open(a.dataset.tcli||a.dataset.acli)}});
 
 let agev=[],agCanal=null;
 const agQuando=e=>{if(e.dia_todo)return new Date(e.inicio).toLocaleDateString('pt-BR',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});return new Date(e.inicio).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
