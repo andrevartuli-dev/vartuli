@@ -1244,8 +1244,13 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 });
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
+
+const APP_VER='2026-12-09-03';
+async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
 layoutInit();
+checaVersao();
 iniciar();
 render();
 }
