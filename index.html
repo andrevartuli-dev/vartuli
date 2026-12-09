@@ -1161,7 +1161,7 @@ function layoutInit(){
   const app=document.createElement('div');app.id='app';
   const top=document.querySelector('header.top'),bar=document.querySelector('.bar'),main=document.querySelector('main');
   top.parentNode.insertBefore(app,top);
-  app.innerHTML=`<section id="home"></section><section id="clientesView" hidden><div class="vhead"><button class="vback" data-go="home" aria-label="Voltar">${ic('back')}</button><h2>Clientes</h2></div></section>`;
+  app.innerHTML=`<section id="home"></section><section id="clientesView" hidden><div class="vhead"><button class="vback" data-go="home" aria-label="Voltar ao início">${ic('back')}<span>Início</span></button><h2>Clientes</h2></div></section>`;
   const cv=$('clientesView');cv.append(top,bar,main);const _sub=$('sub');top.querySelector('.hd').remove();
   ['iBtn','fBtn','cBtn','aBtn','pBtn','lBtn','kBtn','rBtn','tBtn','uBtn','wBtn','wUlt','tUlt','exp','pasta'].forEach(id=>{const b=$(id);if(b)b.classList.add('legacy')});
   const tb=document.createElement('nav');tb.id='tabbar';tb.setAttribute('aria-label','Navegação');
@@ -1170,9 +1170,12 @@ function layoutInit(){
   const sh=document.createElement('div');sh.id='sheet';sh.innerHTML=`<div class="shbg"></div><div class="shp" role="dialog" aria-label="Mais opções"><div class="grab"></div><div id="shBody"></div></div>`;document.body.append(sh);_sub.classList.add('shsub');sh.querySelector('.shp').append(_sub);
   sh.querySelector('.shbg').onclick=()=>sh.classList.remove('on');
   tb.onclick=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;if(b.dataset.tab==='mais'){abrirMais();return}ir(b.dataset.tab)};
-  document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!g.closest('#home')){e.preventDefault();ir(g.dataset.go)}});
-  document.querySelectorAll('.ip').forEach(p=>{const ph=p.querySelector('.ph');const fe=[...ph.querySelectorAll('button')].find(b=>/^Fechar$/.test(b.textContent.trim()));if(!fe)return;fe.classList.add('legacy');const bk=document.createElement('button');bk.className='vback';bk.setAttribute('aria-label','Voltar');bk.innerHTML=ic('back');bk.onclick=()=>fe.click();ph.prepend(bk)});
-  new MutationObserver(()=>{if(!document.querySelector('.ip.on'))marcar(baseView)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!g.closest('#home')){e.preventDefault();g.dataset.go==='home'?irHome():ir(g.dataset.go)}});
+  const fab=document.createElement('button');fab.id='fabHome';fab.setAttribute('aria-label','Voltar ao menu principal');fab.innerHTML=ic('home',20)+'<span>Menu principal</span>';fab.onclick=irHome;document.body.append(fab);
+  window.addEventListener('popstate',()=>{if(!(history.state&&history.state.v))ir('home',true)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fora')&&!document.querySelector('.modal.on,.ov.on,#sheet.on'))irHome()});
+  document.querySelectorAll('.ip').forEach(p=>{const ph=p.querySelector('.ph');const fe=[...ph.querySelectorAll('button')].find(b=>/^Fechar$/.test(b.textContent.trim()));if(!fe)return;fe.classList.add('legacy');const bk=document.createElement('button');bk.className='vback';bk.setAttribute('aria-label','Voltar ao início');bk.innerHTML=ic('back')+'<span>Início</span>';bk.onclick=irHome;ph.prepend(bk)});
+  new MutationObserver(()=>{if(!document.querySelector('.ip.on'))marcar(baseView);foraUpd()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
   try{if(localStorage.getItem('vt_oculto')==='1')document.body.classList.add('oculto')}catch(e){}
   ir('home');setInterval(()=>{if(baseView==='home'&&!document.querySelector('.ip.on'))homeRender()},60000);
   const wrap=f=>async(...a)=>{const r=await f(...a);try{homeRender()}catch(e){}return r};
@@ -1185,10 +1188,13 @@ function abrirMais(){
   $('shBody').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;$('sheet').classList.remove('on');
     if(m==='#wa')$('wBtn').click();else if(m==='#exp')$('exp').click();else if(m==='#sair'){const s=document.querySelector('#sub .lk');if(s)s.click()}else ir(m)}}
 function marcar(v){document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v||(b.dataset.tab==='mais'&&!['home','clientes','calendario','financeiro'].includes(v))))}
-function ir(v){
+function foraUpd(){document.body.classList.toggle('fora',baseView!=='home'||!!document.querySelector('.ip.on'))}
+function irHome(){$('sheet')&&$('sheet').classList.remove('on');if(history.state&&history.state.v)history.back();else ir('home',true)}
+function ir(v,semHist){
+  if(!semHist){try{if(v==='home'){if(history.state&&history.state.v)history.replaceState(null,'')}else if(history.state&&history.state.v)history.replaceState({v},'');else history.pushState({v},'')}catch(e){}}
   document.querySelectorAll('.ip.on').forEach(x=>x.classList.remove('on'));$('sheet')&&$('sheet').classList.remove('on');
-  if(v==='home'||v==='clientes'){baseView=v;$('home').hidden=v!=='home';$('clientesView').hidden=v!=='clientes';marcar(v);if(v==='home')homeRender();window.scrollTo(0,0);if(v==='clientes')setTimeout(()=>{},0);return}
-  marcar(v);const b=BTNV[v]&&$(BTNV[v]);if(b)b.click();
+  if(v==='home'||v==='clientes'){baseView=v;setTimeout(foraUpd,0);$('home').hidden=v!=='home';$('clientesView').hidden=v!=='clientes';marcar(v);if(v==='home')homeRender();window.scrollTo(0,0);if(v==='clientes')setTimeout(()=>{},0);return}
+  marcar(v);const b=BTNV[v]&&$(BTNV[v]);if(b)b.click();setTimeout(foraUpd,0);
 }
 function homeRender(){
   const box=$('home');if(!box||box.hidden)return;const t=today(),a7=addD(t,7),a2=addD(t,2);
@@ -1279,7 +1285,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-13';
+const APP_VER='2026-12-09-14';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1360,7 +1366,13 @@ body.oculto .money{filter:blur(9px);user-select:none}
 .shsub{margin:12px 2px 0;font-size:12px;color:var(--mute)}
 .vhead{display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top)) 14px 4px}
 .vhead h2,.ip .ph h2{font:700 22px/1.2 inherit;font-family:inherit;letter-spacing:-.01em;color:var(--ink)}
-.vback{width:42px;height:42px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);cursor:pointer;flex:none}
+.vback{height:40px;border-radius:20px;border:0;background:var(--soft);display:inline-flex;align-items:center;gap:4px;padding:0 14px 0 8px;color:var(--ink);font-size:14.5px;font-weight:600;line-height:1;font-family:inherit;cursor:pointer;flex:none;margin-right:6px}
+.vback svg{width:22px;height:22px}
+#fabHome{position:fixed;z-index:55;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,140%);opacity:0;pointer-events:none;display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 22px;border:0;border-radius:25px;background:linear-gradient(145deg,#2a2116,#1b150d);color:#f3ead6;font-size:15px;font-weight:600;font-family:inherit;box-shadow:0 10px 28px rgba(20,12,2,.35);cursor:pointer;transition:transform .22s,opacity .22s}
+body.fora #fabHome{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+body:has(.ov.on) #fabHome{opacity:0!important;pointer-events:none!important}
+body.fora .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+body.fora .ilist,body.fora #clientesView{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .vback:hover{background:var(--soft)}
 #clientesView .top{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:6px 18px 2px}
 #clientesView .top::after{display:none}
