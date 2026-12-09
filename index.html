@@ -81,6 +81,7 @@ button{cursor:pointer}
   <select id="fSis" aria-label="Sistema"><option value="">Todos os sistemas</option></select>
   <select id="fDesc" aria-label="Grupo"><option value="">Grupo: todos</option><option value="sem">Sem descrição do grupo</option><option value="com">Com descrição</option><option value="semgrupo">Sem grupo registrado</option><option value="comdrive">Com pasta no Drive</option><option value="semdrive">Sem pasta no Drive</option></select>
   <button class="btn pri" id="novo">+ Novo cliente</button>
+  <button class="btn ibtn" id="iBtn">Intimações</button>
   <button class="btn" id="exp">Exportar planilha</button>
   <span class="count" id="count"></span>
   <button class="btn" id="pasta" title="Mostrar o arquivo de dados no Finder">Pasta de dados</button>
@@ -174,6 +175,8 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     <h3>Arquivos do cliente</h3>
     <div id="arqBox" class="arq"></div>
     <label style="margin-top:10px">Link da pasta no Google Drive<input id="e_drive" placeholder="Cole aqui o link da pasta do cliente no Drive"></label>
+    <h3>Intimações no DJEN</h3>
+    <div id="ciBox"></div>
     <h3>Observações</h3>
     <label>Anotações internas<textarea id="e_obs" rows="3"></textarea></label>
     <p class="hint" id="upd"></p>
@@ -187,6 +190,46 @@ pre.gd{white-space:pre-wrap;background:var(--card);border:1px dashed var(--br);b
     </div>
   </div>
 </aside>
+<style>
+.ip{position:fixed;inset:0;z-index:22;background:var(--bg);display:none;flex-direction:column}
+.ip.on{display:flex}
+.ip .ph{flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line)}
+.tabs button{height:38px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 14px;color:var(--ink)}
+.tabs button.on{background:var(--br);color:#fff;border-color:var(--br)}
+.ilist{overflow-y:auto;flex:1;padding:12px 20px 60px}
+.it{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px;margin-bottom:10px}
+.it.nova{border-left:4px solid var(--br)}
+.it .l1{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.it .l1 b{font-size:15px}
+.it .l2{font-size:13px;color:var(--mute);margin-top:4px}
+.it .cl{font-weight:bold;color:var(--br);cursor:pointer;text-decoration:underline}
+.it .semcl{color:var(--red)}
+.it details{margin-top:8px}
+.it details summary{cursor:pointer;font-size:13px;color:var(--br)}
+.it .tx{white-space:pre-wrap;font-size:13px;line-height:1.45;background:var(--bg);border-radius:8px;padding:10px;margin-top:6px;max-height:360px;overflow:auto}
+.it .ac{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.it .ac label{min-width:0}
+.it .ac input,.it .ac select{height:38px;padding:4px 8px;font-size:15px}
+.it .ac .btn{height:38px}
+.chip{display:inline-block;font-size:12px;border-radius:20px;padding:1px 9px;border:1px solid var(--line)}
+.chip.nova{background:var(--br);color:#fff;border-color:var(--br)}
+.chip.prazo{border-color:var(--br);color:var(--br)}
+.chip.vencido,.chip.urg{background:var(--red);color:#fff;border-color:var(--red)}
+.chip.prox{border-color:var(--red);color:var(--red)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+.calc{font-size:13px;color:var(--mute)}
+.calc b{color:var(--ink)}
+.ibtn .bd{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:6px;padding:0 5px;text-align:center}
+.ci{font-size:13px;border-top:1px solid var(--line);padding:6px 0}
+</style>
+<section class="ip" id="ip" aria-label="Intimações e prazos">
+  <div class="ph"><h2>Intimações e prazos</h2><span class="hint" id="iUlt"></span><button class="btn" id="iBuscar">Buscar no DJEN agora</button><button class="btn" id="iFechar">Fechar</button></div>
+  <div class="tabs" id="iTabs"></div>
+  <div class="tabs"><input type="search" id="iq" placeholder="Filtrar por cliente, processo, tribunal, texto…" style="flex:1 1 260px;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:15px"></div>
+  <div class="ilist" id="iList"></div>
+</section>
+
 <div class="toast" id="toast" role="status"></div>
 <style>
 .login{position:fixed;inset:0;z-index:40;background:#2b2418;display:none;place-items:center;padding:20px}
@@ -229,7 +272,7 @@ function sisN(s){const t=String(s||'').trim();if(!t)return '';const k=t.toLowerC
 const COLS=[['num','Nº','n'],['nome','Cliente',''],['area','Área','hide-s'],['situacao','Situação',''],['proc','Processos','hide-s'],['comarca','Comarca','hide-s'],['prazo','Próx. prazo',''],['status','Status','hide-s']];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
 
-function nextPrazo(c){const t=today();const ps=(c.processos||[]).map(p=>p.prazo).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x||'')&&x>=t).sort();return ps[0]||''}
+function nextPrazo(c){const t=today();const ps=(c.processos||[]).map(p=>p.prazo).concat(typeof intim!=='undefined'?intim.filter(i=>i.cliente_id===c.id&&i.status==='prazo').map(i=>i.prazo):[]).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x||'')&&x>=t).sort();return ps[0]||''}
 function val(c,k){
   if(k==='proc')return (c.processos||[]).length;
   if(k==='comarca')return [...new Set((c.processos||[]).map(p=>p.comarca).filter(Boolean))].join(', ');
@@ -309,7 +352,7 @@ function open(id){
   $('pt').textContent=cur?c.nome:'Novo cliente';
   $('e_num').value=c.num??'';$('e_nome').value=c.nome||'';$('e_area').value=c.area||'';$('e_sit').value=c.situacao||'';$('e_status').value=c.status||'Ativo';
   $('e_pres').value=c.presidio||'';$('e_reg').value=c.regime||'';$('e_doc').value=c.documento||'';$('e_partes').value=(c.partes||[]).join('\n');
-  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
+  $('e_grupo').value=c.grupo||'';$('e_drive').value=c.pastaDrive&&c.pastaDrive.id?'https://drive.google.com/drive/folders/'+c.pastaDrive.id:'';arqRender(c);intimCliente(cur);$('e_gdesc').value=c.grupoDesc||'';$('e_obs').value=c.obs||'';
   $('procs').innerHTML=(c.processos||[]).map(procHTML).join('');
   $('numHint').textContent=(c.outrosNums||[]).length?'Outros números usados por este cliente na Tabela: '+c.outrosNums.join(', '):'Faixas: Cível 1 a 499 · Criminal 500 a 999 · Execução Penal 1000+ · Administrativo 1200+ · Trabalhista 1500+';
   $('upd').textContent=c.atualizadoEm?'Última alteração: '+new Date(c.atualizadoEm).toLocaleString('pt-BR'):'';
@@ -323,7 +366,7 @@ $('procs').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)
 $('procs').addEventListener('input',genDesc);
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText($('gd').textContent);toast('Descrição copiada')}catch(e){toast('Não foi possível copiar; selecione o texto e copie')}};
 $('fechar').onclick=close;$('cancelar').onclick=close;$('ov').onclick=close;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pane').classList.contains('on'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('pane').classList.contains('on'))close();else if(e.key==='Escape')$('ip').classList.remove('on')});
 $('novo').onclick=()=>open(null);
 
 $('salvar').onclick=async()=>{
@@ -398,7 +441,7 @@ async function enviarLocais(btn,locais){
 async function locaisDoMac(){try{return (await api.load()).clientes||[]}catch(e){return []}}
 async function entrarDados(){
   try{
-    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);
+    all=await baixarTudo();online=true;status('Conectado à nuvem · '+quem,true);carregarIntim();
     if(!all.length){const loc=await locaisDoMac();
       $('note').innerHTML=loc.length?'<div class="msg"><h2>A nuvem está vazia</h2><p>Envie os '+loc.length+' clientes que estão neste computador. Faça isso uma única vez.</p><button class="btn pri" id="imp">Enviar para a nuvem</button> <span id="impSt" class="hint"></span></div>':'';
       if(loc.length)$('imp').onclick=e=>enviarLocais(e.target,loc);
@@ -420,6 +463,113 @@ function telaLogin(){
   $('login').classList.add('on');setTimeout(()=>($('lEmail').value?$('lSenha'):$('lEmail')).focus(),50);
 }
 async function entrarCom(email,senha){return SB.auth.signInWithPassword({email,password:senha})}
+/* ---------- intimações do DJEN e prazos ---------- */
+let intim=[],iTab='novas',iCanal=null;
+const FER=new Set(['2026-01-01','2026-04-03','2026-04-21','2026-05-01','2026-09-07','2026-10-12','2026-11-02','2026-11-15','2026-11-20','2026-12-25','2027-01-01','2027-03-26','2027-04-21','2027-05-01','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25','2028-01-01','2028-04-14','2028-04-21','2028-05-01','2028-09-07','2028-10-12','2028-11-02','2028-11-15','2028-11-20','2028-12-25']);
+const dISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dPar=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const mais1=d=>{const x=new Date(d);x.setDate(x.getDate()+1);return x};
+const util=d=>{const w=d.getDay();return w!==0&&w!==6&&!FER.has(dISO(d))};
+const recesso=d=>{const m=d.getMonth()+1,dd=d.getDate();return (m===12&&dd>=20)||(m===1&&dd<=20)};
+function calcPrazo(disp,dias,uteis,susp){
+  if(!disp||!dias)return null;
+  let d=dPar(disp);do{d=mais1(d)}while(!util(d));const pub=new Date(d);
+  const conta=x=>(uteis?util(x):true)&&!(susp&&recesso(x));
+  do{d=mais1(d)}while(!(util(d)&&!(susp&&recesso(d))));const ini=new Date(d);
+  let n=1;while(n<dias){d=mais1(d);if(conta(d))n++}
+  while(!util(d)||(susp&&recesso(d)))d=mais1(d);
+  return {pub:dISO(pub),ini:dISO(ini),fim:dISO(d)};
+}
+const diasAte=s=>Math.round((dPar(s)-dPar(today()))/864e5);
+function chipPrazo(i){if(i.status==='cumprido')return '<span class="chip ok">Cumprido</span>';if(!i.prazo)return '';const n=diasAte(i.prazo);
+  const c=n<0?'vencido':n<=2?'urg':n<=7?'prox':'prazo';const t=n<0?'Vencido há '+(-n)+' dia(s)':n===0?'Vence hoje':n===1?'Vence amanhã':'Vence em '+n+' dias';
+  return `<span class="chip ${c}">${t} · ${fmtD(i.prazo)}</span>`}
+async function carregarIntim(){
+  try{
+    let out=[],de=0;
+    while(true){const r=await SB.from('intimacoes').select('*').order('data_disp',{ascending:false}).range(de,de+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)break;de+=1000}
+    intim=out;
+    const l=await SB.from('djen_log').select('em,novas').order('em',{ascending:false}).limit(1);
+    $('iUlt').textContent=l.data&&l.data[0]?'Última busca: '+new Date(l.data[0].em).toLocaleString('pt-BR')+' ('+l.data[0].novas+' nova(s))':'';
+    if(!iCanal){iCanal=SB.channel('intimacoes').on('postgres_changes',{event:'*',schema:'public',table:'intimacoes'},p=>{
+      if(p.eventType==='DELETE'){intim=intim.filter(i=>i.id!==p.old.id)}else{const k=intim.findIndex(i=>i.id===p.new.id);if(k>=0)intim[k]=p.new;else intim.unshift(p.new)}
+      badge();if($('ip').classList.contains('on')&&!document.activeElement.closest('.it'))iRender();render()}).subscribe()}
+    badge();
+  }catch(e){console.warn('intimações',e)}
+}
+function badge(){const n=intim.filter(i=>i.status==='nova').length;const p=intim.filter(i=>i.status==='prazo'&&i.prazo&&diasAte(i.prazo)<=7).length;
+  $('iBtn').innerHTML='Intimações'+(n?`<span class="bd" title="Novas">${n}</span>`:'')+(p?`<span class="bd" style="background:var(--br)" title="Prazos em até 7 dias">${p}</span>`:'')}
+const nomeCli=id=>{const c=all.find(x=>x.id===id);return c?c.nome:''};
+function iFiltradas(){
+  const q=norm($('iq').value||'').trim().split(/\s+/).filter(Boolean);
+  let L=intim.filter(i=>iTab==='novas'?i.status==='nova':iTab==='prazos'?i.status==='prazo':iTab==='semcli'?!i.cliente_id:iTab==='cumpridas'?(i.status==='cumprido'||i.status==='ciente'):true);
+  if(q.length)L=L.filter(i=>{const h=norm([nomeCli(i.cliente_id),i.processo_mask,i.processo,i.tribunal,i.orgao,i.tipo_documento,i.classe,i.texto,(i.destinatarios||[]).map(d=>d.nome).join(' ')].join(' '));return q.every(w=>h.includes(w))});
+  if(iTab==='prazos')L.sort((a,b)=>String(a.prazo||'9999').localeCompare(String(b.prazo||'9999')));
+  return L;
+}
+function iRender(){
+  const cnt={novas:intim.filter(i=>i.status==='nova').length,prazos:intim.filter(i=>i.status==='prazo').length,semcli:intim.filter(i=>!i.cliente_id).length,cumpridas:intim.filter(i=>i.status==='cumprido'||i.status==='ciente').length,todas:intim.length};
+  const nm={novas:'Novas',prazos:'Prazos abertos',semcli:'Sem cliente',cumpridas:'Cientes e cumpridas',todas:'Todas'};
+  $('iTabs').innerHTML=Object.keys(nm).map(k=>`<button data-t="${k}" class="${k===iTab?'on':''}">${nm[k]} (${cnt[k]})</button>`).join('');
+  const L=iFiltradas().slice(0,300);
+  const opts='<option value="">Vincular a um cliente…</option>'+all.filter(c=>c.status==='Ativo').sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}${c.num?' ('+c.num+')':''}</option>`).join('');
+  $('iList').innerHTML=L.length?L.map(i=>{
+    const cli=i.cliente_id?`<span class="cl" data-cli="${esc(i.cliente_id)}">${esc(nomeCli(i.cliente_id)||'cliente')}</span>`:'<span class="semcl">Sem cliente vinculado</span>';
+    const crim=(()=>{const c=all.find(x=>x.id===i.cliente_id);return c&&/crim|execu/i.test(c.area||'')})();
+    return `<div class="it ${i.status==='nova'?'nova':''}" data-id="${i.id}">
+      <div class="l1"><b>${fmtD(i.data_disp)}</b><span>${esc(i.tribunal||'')}</span><span>${esc(i.tipo_documento||i.tipo_comunicacao||'')}</span>${cli}${i.status==='nova'?'<span class="chip nova">Nova</span>':''}${chipPrazo(i)}</div>
+      <div class="l2">${esc(i.processo_mask||i.processo||'')} · ${esc(i.orgao||'')}${i.classe?' · '+esc(i.classe):''}${i.resp?' · Resp.: '+esc(i.resp):''}${i.prazo_obs?' · '+esc(i.prazo_obs):''}</div>
+      <details><summary>Ver texto da intimação</summary><div class="tx">${esc(i.texto||'')}</div></details>
+      <div class="ac">
+        <label>Prazo (dias)<input type="number" min="1" max="365" class="pD" style="width:80px" value="${crim?5:15}"></label>
+        <label>Contagem<select class="pU"><option value="u" ${crim?'':'selected'}>dias úteis</option><option value="c" ${crim?'selected':''}>dias corridos</option></select></label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" class="pS" checked style="width:auto;height:auto;margin:0"> suspender 20/12 a 20/01</label>
+        <label>Prazo final<input type="date" class="pF" value="${esc(i.prazo||'')}"></label>
+        <label>Responsável<input class="pR" style="width:130px" value="${esc(i.resp||'')}"></label>
+        <button class="btn pri" data-a="prazo">Salvar prazo</button>
+        <button class="btn" data-a="ciente">Ciente, sem prazo</button>
+        <button class="btn" data-a="cumprido">Cumprido</button>
+        ${i.status!=='nova'?'<button class="btn" data-a="nova">Voltar para novas</button>':''}
+        ${i.cliente_id?'':`<select class="pC" style="max-width:260px">${opts}</select>`}
+      </div>
+      <div class="calc"></div>
+    </div>`}).join(''):'<p class="hint">Nada aqui.</p>';
+  $('iList').querySelectorAll('.it').forEach(recalc);
+}
+function recalc(el){const i=intim.find(x=>String(x.id)===el.dataset.id);if(!i)return;
+  const r=calcPrazo(i.data_disp,parseInt(el.querySelector('.pD').value,10),el.querySelector('.pU').value==='u',el.querySelector('.pS').checked);
+  if(!r){el.querySelector('.calc').textContent='';return}
+  el.querySelector('.calc').innerHTML=`Disponibilizada ${fmtD(i.data_disp)} · publicada ${fmtD(r.pub)} · contagem a partir de ${fmtD(r.ini)} · <b>prazo calculado: ${fmtD(r.fim)}</b>. Calendário conservador: conta só feriados nacionais; feriados locais e suspensões do tribunal não entram. Confira antes de confiar.`;
+  if(!el.querySelector('.pF').dataset.mexeu&&!i.prazo)el.querySelector('.pF').value=r.fim;
+}
+async function iSalvar(id,campos,msg){
+  const r=await SB.from('intimacoes').update(Object.assign(campos,{atualizado_em:new Date().toISOString(),atualizado_por:quem})).eq('id',id).select();
+  if(r.error){toast('Não salvou: '+r.error.message);return}
+  const k=intim.findIndex(i=>i.id===id);if(k>=0&&r.data&&r.data[0])intim[k]=r.data[0];badge();iRender();render();toast(msg);
+}
+$('iList').addEventListener('input',e=>{const el=e.target.closest('.it');if(!el)return;if(e.target.classList.contains('pF'))e.target.dataset.mexeu='1';else recalc(el)});
+$('iList').addEventListener('change',e=>{const el=e.target.closest('.it');if(!el)return;if(e.target.classList.contains('pC')&&e.target.value)iSalvar(Number(el.dataset.id),{cliente_id:e.target.value},'Intimação vinculada ao cliente');else recalc(el)});
+$('iList').addEventListener('click',e=>{
+  const cl=e.target.closest('[data-cli]');if(cl){$('ip').classList.remove('on');open(cl.dataset.cli);return}
+  const b=e.target.closest('button[data-a]');if(!b)return;const el=b.closest('.it');const id=Number(el.dataset.id);const a=b.dataset.a;
+  if(a==='prazo'){const f=el.querySelector('.pF').value;if(!f){toast('Informe o prazo final');return}
+    const ob=el.querySelector('.pD').value+' dias '+(el.querySelector('.pU').value==='u'?'úteis':'corridos')+(el.querySelector('.pS').checked?', com suspensão de 20/12 a 20/01':'');
+    iSalvar(id,{status:'prazo',prazo:f,prazo_obs:ob,resp:el.querySelector('.pR').value.trim()||null},'Prazo salvo: '+fmtD(f))}
+  else if(a==='ciente')iSalvar(id,{status:'ciente'},'Marcada como ciente');
+  else if(a==='cumprido')iSalvar(id,{status:'cumprido'},'Marcada como cumprida');
+  else if(a==='nova')iSalvar(id,{status:'nova'},'Voltou para novas');
+});
+$('iTabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;iTab=b.dataset.t;iRender()};
+$('iq').addEventListener('input',()=>iRender());
+$('iBtn').onclick=()=>{iRender();$('ip').classList.add('on')};
+$('iFechar').onclick=()=>$('ip').classList.remove('on');
+$('iBuscar').onclick=async()=>{const b=$('iBuscar');b.disabled=true;b.textContent='Buscando…';
+  try{const r=await SB.rpc('djen_buscar',{p_dias:5});if(r.error)throw r.error;await new Promise(x=>setTimeout(x,12000));const p=await SB.rpc('djen_processar');if(p.error)throw p.error;await carregarIntim();iRender();render();toast('Busca concluída: '+(p.data||0)+' intimação(ões) nova(s)')}
+  catch(e){toast('Falhou: '+(e.message||e))}b.disabled=false;b.textContent='Buscar no DJEN agora'};
+function intimCliente(c){const box=$('ciBox');if(!box)return;const L=intim.filter(i=>c&&i.cliente_id===c.id).slice(0,10);
+  box.innerHTML=L.length?L.map(i=>`<div class="ci"><b>${fmtD(i.data_disp)}</b> · ${esc(i.tribunal||'')} · ${esc(i.tipo_documento||i.tipo_comunicacao||'')} · ${esc(i.processo_mask||'')} ${i.status==='nova'?'<span class="chip nova">Nova</span>':''} ${chipPrazo(i)}</div>`).join('')+'<button type="button" class="btn" id="ciVer" style="margin-top:6px">Abrir intimações deste cliente</button>':'<p class="hint">Nenhuma intimação no DJEN para este cliente nos últimos 30 dias.</p>';
+  const v=$('ciVer');if(v)v.onclick=()=>{close();iTab='todas';$('iq').value=c.nome;iRender();$('ip').classList.add('on')}}
+
 async function iniciar(){
   const {data}=await SB.auth.getSession();
   if(data&&data.session){quem=data.session.user.email;$('login').classList.remove('on');await entrarDados();return}
