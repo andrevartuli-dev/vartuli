@@ -1166,7 +1166,7 @@ function layoutInit(){
   ['iBtn','fBtn','cBtn','aBtn','pBtn','lBtn','kBtn','rBtn','tBtn','uBtn','wBtn','wUlt','tUlt','exp','pasta'].forEach(id=>{const b=$(id);if(b)b.classList.add('legacy')});
   const tb=document.createElement('nav');tb.id='tabbar';tb.setAttribute('aria-label','Navegação');
   tb.innerHTML=TABS.map(([k,n,i])=>`<button data-tab="${k}">${ic(i,23)}<span>${n}</span><b class="nbd" id="nb_${k}"></b></button>`).join('');
-  document.body.append(tb);
+  tb.hidden=true;document.body.append(tb);
   const sh=document.createElement('div');sh.id='sheet';sh.innerHTML=`<div class="shbg"></div><div class="shp" role="dialog" aria-label="Mais opções"><div class="grab"></div><div id="shBody"></div></div>`;document.body.append(sh);_sub.classList.add('shsub');sh.querySelector('.shp').append(_sub);
   sh.querySelector('.shbg').onclick=()=>sh.classList.remove('on');
   tb.onclick=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;if(b.dataset.tab==='mais'){abrirMais();return}ir(b.dataset.tab)};
@@ -1180,8 +1180,7 @@ function layoutInit(){
 }
 function abrirMais(){
   const it=(go,ico,t,sub)=>`<button class="mi" data-m="${go}"><span class="mic">${ic(ico)}</span><span class="mt"><b>${t}</b>${sub?'<small>'+sub+'</small>':''}</span>${ic('chev',18)}</button>`;
-  $('shBody').innerHTML=`<h3>Mais</h3>${it('processos','proc','Processos','Fichas, fases e próximas providências')}${it('intimacoes','int','Intimações','DJEN, teor e prazos')}${it('agenda','ag','Agenda','Audiências, sessões e júris')}${it('leads','lead','Leads e propostas','Funil de novos clientes')}${it('relatorios','rel','Relatórios','Prazos, receita, equipe')}${it('calculadora','calc','Calculadora de prazos','CPP, CPC, JEC e CLT')}
-  <div class="msep"></div>${it('#wa','wa','Sincronizar WhatsApp',esc(($('wUlt')||{}).textContent||'').slice(0,80))}${it('#exp','dl','Exportar planilha de clientes','')}${it('#sair','out','Sair','')}`;
+  $('shBody').innerHTML=`<h3>Mais opções</h3>${it('#exp','dl','Exportar planilha de clientes','')}`;
   $('sheet').classList.add('on');
   $('shBody').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;$('sheet').classList.remove('on');
     if(m==='#wa')$('wBtn').click();else if(m==='#exp')$('exp').click();else if(m==='#sair'){const s=document.querySelector('#sub .lk');if(s)s.click()}else ir(m)}}
@@ -1229,10 +1228,10 @@ function homeRender(){
   </header>
   <div class="body">
     <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}
-${qa('vhoje','alarm','Vencem hoje','',pzHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
+${qa('clientes','cli','Clientes')}${qa('vhoje','alarm','Vencem hoje','',pzHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
 ${qa('intim','int','Intimações','',novas.length)}${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}
 ${qa('leads','lead','Leads','',ld.length)}${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')}
-${qa('relatorios','rel','Relatórios')}</div>
+${qa('relatorios','rel','Relatórios')}${qa('mais','more','Mais opções')}</div>
     <p class="rotina">${($('tUlt')||{}).innerHTML||''}</p>
   </div>`;
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{if(e.target.closest('a[data-hcli]'))return;ir(b.dataset.go)});
@@ -1242,7 +1241,7 @@ ${qa('relatorios','rel','Relatórios')}</div>
     else if(q==='busca'){ir('clientes');setTimeout(()=>$('q').focus(),50)}
     else if(q==='intim')ir('intimacoes');else if(q==='prazos')ir('calendario');
     else if(q==='trabalhar')$('tBtn').click();else if(q==='atualizar'){$('uBtn').click();b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),20000)}
-    else if(q==='novo'){$('novo').click()}
+    else if(q==='novo'){$('novo').click()}else if(q==='mais'){abrirMais()}
     else if(q==='vhoje'){const L=pzHoje.map(i=>`<li><span class="pill red">hoje</span><div class="rt"><b>${i.cliente_id?`<a href="#" data-hc="${esc(i.cliente_id)}">${esc(nomeCli(i.cliente_id)||'cliente')}</a>`:esc(i.processo_mask||'')}</b><small>${esc(i.processo_mask||'')}${i.o_que_fazer||i.prazo_obs?' · '+esc((i.o_que_fazer||i.prazo_obs).slice(0,160)):''}</small></div></li>`).join('');
       $('shBody').innerHTML=`<h3>Vencem hoje</h3><p class="msub">${fmtD(t)} · ${pzHoje.length} ${pzHoje.length===1?'prazo':'prazos'}</p>${L?`<ul class="rl">${L}</ul>`:vz('Nenhum prazo vence hoje.')}<div class="msep"></div><button class="mi" data-m="calendario"><span class="mic">${ic('cal')}</span><span class="mt"><b>Ver todos os prazos e tarefas</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');
       $('shBody').onclick=e=>{const a=e.target.closest('[data-hc]');if(a){e.preventDefault();$('sheet').classList.remove('on');open(a.dataset.hc);return}if(e.target.closest('[data-m="calendario"]'))ir('calendario')}}
@@ -1280,7 +1279,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-11';
+const APP_VER='2026-12-09-12';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1294,7 +1293,7 @@ render();
 <style>
 /* ===== layout estilo app ===== */
 body.nu{background:#fff;--ink:#1d1a16;--mute:#6f675c;--line:#ece7de;--soft:#f4f1eb;--gold:#a8874a;--esp:#221b12}
-body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.nu #app{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 .legacy{display:none!important}
 #home .hero{background:radial-gradient(120% 140% at 100% 0%,#4a3920 0%,#2a2116 45%,#1b150d 100%);color:#f6efdf;padding:calc(18px + env(safe-area-inset-top)) max(22px,calc((100vw - 1080px)/2)) 34px}
 .hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
@@ -1312,7 +1311,7 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .today .big{display:block;font-size:24px;font-weight:700;letter-spacing:-.01em;margin:4px 0}
 .today .tsub{font-size:13.5px;color:var(--mute)}.today em{color:#c0392b;font-style:normal;font-weight:600}
 .qas{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 10px;padding:28px 2px 6px}
-@media(min-width:900px){.qas{grid-template-columns:repeat(6,1fr)}}
+@media(min-width:900px){.qas{grid-template-columns:repeat(5,1fr)}}
 .qas::-webkit-scrollbar{display:none}
 .qa{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12.5px;line-height:1.2;text-align:center;scroll-snap-align:start}
 .qc{position:relative;width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;transition:transform .12s,background .12s}
@@ -1338,6 +1337,7 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .msub{color:var(--mute);font-size:13.5px;margin:2px 0 12px}
 .mrow{display:flex;gap:28px}.mrow small{display:block;color:var(--mute);font-size:12.5px}.mrow b{font-size:17px}.mrow b.red{color:#b03a2e}
 body.oculto .money{filter:blur(9px);user-select:none}
+#tabbar[hidden]{display:none!important}
 #tabbar{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #tabbar button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#8b8274;font-size:11px;padding:6px 0;cursor:pointer}
 #tabbar button.on{color:var(--esp)}#tabbar button.on svg{stroke-width:2.2}
@@ -1376,7 +1376,7 @@ body.oculto .money{filter:blur(9px);user-select:none}
 .ip .ph{background:#fff;border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;gap:8px}
 .ip .ph .btn{border-radius:20px}
 .ip .tabs{padding:10px 16px;border:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.ip .tabs button{flex:none;border-radius:18px}
-.ilist{padding:12px 16px calc(110px + env(safe-area-inset-bottom));overflow-x:auto}
+.ilist{padding:12px 16px calc(40px + env(safe-area-inset-bottom));overflow-x:auto}
 .ip .ph{flex-wrap:wrap}.ip .ph h2{flex:1 1 auto}.ip .ph input[type=search],.ip .ph select{order:5;flex:1 1 100%!important;border-radius:12px;background:var(--soft);border-color:transparent}
 @media(min-width:900px){.ip .ph input[type=search]{order:0;flex:1 1 320px!important}}
 .btn.pri{border-radius:20px}
