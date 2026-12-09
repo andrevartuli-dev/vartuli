@@ -686,7 +686,7 @@ const zLink=z=>'https://app.zapsign.com.br/conta/documentos/'+encodeURIComponent
 const zSig=z=>(Array.isArray(z.signatarios)?z.signatarios:[]).filter(s=>!/vartuli/i.test((s.name||'')+' '+(s.email||'')));
 const zSigTxt=z=>zSig(z).map(s=>esc(s.name||s.email||'')+(s.status==='signed'?' ✓':s.status==='refused'?' ✗':' …')).join(', ');
 const zData=z=>(z.assinado_em||z.criado||'').slice(0,10);
-function zNovosL(){return zdocs.filter(z=>z.eh_contrato&&z.status==='signed'&&!z.contrato_id&&!z.ignorado&&!z.removido)}
+function zNovosL(){const lim=dISO(new Date(Date.now()-60*864e5));return zdocs.filter(z=>z.eh_contrato&&z.status==='signed'&&!z.contrato_id&&!z.ignorado&&!z.removido&&zData(z)>=lim)}
 function zRender(bate){
   if(!zdocs.length)return '<p class="hint">Nenhum documento da ZapSign carregado ainda. Ligue a ZapSign com o token (botão "Token da ZapSign").</p>';
   const opts=cid=>'<option value="">Vincular a…</option>'+all.slice().sort((a,b)=>coll.compare(a.nome||'',b.nome||'')).map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${esc(c.nome)}${c.num?' ('+c.num+')':''}</option>`).join('');
@@ -696,7 +696,7 @@ function zRender(bate){
   const T=f(zdocs.filter(z=>!z.removido)).sort((a,b)=>(b.criado||'').localeCompare(a.criado||'')).slice(0,300);
   const linha=(z,acao)=>`<tr><td>${fmtD(zData(z))}</td><td><a href="${zLink(z)}" target="_blank" rel="noopener">${esc(z.nome||'')}</a><span class="sm" style="display:block;font-size:12px;color:var(--mute)">${zSigTxt(z)}</span></td><td>${z.cliente_id?`<a href="#" data-zcli="${esc(z.cliente_id)}">${esc(nomeCli(z.cliente_id)||'')}</a>`:`<select data-zs="${esc(z.token)}" style="max-width:260px">${opts('')}</select>`}</td><td>${esc(ZST[z.status]||z.status||'')}</td><td>${acao||''}</td></tr>`;
   const tab=(L,ac)=>L.length?`<table class="ft"><tr><th>Data</th><th>Documento e signatários</th><th>Cliente</th><th>Situação</th><th></th></tr>${L.map(z=>linha(z,ac&&ac(z))).join('')}</table>`:'<p class="hint">Nada aqui.</p>';
-  return `<h3 style="margin:6px 0">Contratos assinados ainda não cadastrados no Financeiro (${N.length})</h3>`+tab(N,z=>`<button class="btn pri" data-zcad="${esc(z.token)}">Cadastrar valores</button> <button class="btn" data-zign="${esc(z.token)}">Não é contrato</button>`)
+  return `<h3 style="margin:6px 0">Contratos assinados nos últimos 60 dias ainda não cadastrados no Financeiro (${N.length})</h3>`+tab(N,z=>`<button class="btn pri" data-zcad="${esc(z.token)}">Cadastrar valores</button> <button class="btn" data-zign="${esc(z.token)}">Não é contrato</button>`)
    +`<div id="ctForm"></div><h3 style="margin:18px 0 6px">Aguardando assinatura (${P.length})</h3>`+tab(P)
    +`<h3 style="margin:18px 0 6px">Todos os documentos (${zdocs.filter(z=>!z.removido).length})</h3>`+tab(T,z=>z.contrato_id?'<span class="hint">no Financeiro</span>':'');
 }
