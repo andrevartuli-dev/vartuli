@@ -1149,7 +1149,8 @@ const ICO={
  back:'<path d="m15 5-7 7 7 7"/>',
  wa:'<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.4 4.2 4.6 4.6l1-1.2 2 .8c-.2 1.3-1.2 2-2.3 1.9-3-.3-6-3.3-6.3-6.3-.1-1.1.6-2.1 1.9-2.3l.8 2z"/>',
  out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
- dl:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>'};
+ dl:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',
+ alarm:'<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.3 1.6M5 4.5 3 6.5M19 4.5l2 2M8 20.5l-1 1.5M16 20.5l1 1.5"/>'};
 const ic=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||22}" height="${s||22}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const VIEWS={home:'Início',clientes:'Clientes',processos:'Processos',intimacoes:'Intimações',calendario:'Prazos e tarefas',agenda:'Agenda',leads:'Leads e propostas',financeiro:'Financeiro',relatorios:'Relatórios',calculadora:'Calculadora de prazos'};
 const BTNV={processos:'pBtn',intimacoes:'iBtn',calendario:'cBtn',agenda:'aBtn',leads:'lBtn',financeiro:'fBtn',relatorios:'rBtn',calculadora:'kBtn'};
@@ -1231,9 +1232,10 @@ function homeRender(){
       <div><span class="tl">Hoje</span><b class="big">${pzHoje.length} ${pzHoje.length===1?'prazo vence':'prazos vencem'}</b><span class="tsub">${urg?`<em>${pzAtr.length+tfAtr.length} atrasado(s)</em> · `:''}${tfHoje.length} tarefa(s) · ${ev.filter(e=>String(e.inicio).slice(0,10)===t).length} compromisso(s)</span></div>${ic('chev',22)}
     </button>
     <div class="qas">${qa('trabalhar','play',run?'Trabalhando…':ped?'Rotina pedida':'Começar a trabalhar','pri')}${qa('atualizar','sync','Atualizar tudo')}${qa('novo','plus','Novo cliente')}
-${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}${qa('intim','int','Intimações','',novas.length)}
-${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}${qa('leads','lead','Leads','',ld.length)}
-${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')}${qa('relatorios','rel','Relatórios')}</div>
+${qa('vhoje','alarm','Vencem hoje','',pzHoje.length,true)}${qa('calendario','cal','Prazos e tarefas','',urg,true)}${qa('agenda','ag','Compromissos','',evHoje)}
+${qa('intim','int','Intimações','',novas.length)}${qa('financeiro','fin','Financeiro','',nVenc,true)}${qa('whats','wa','WhatsApp','',semResp.length,true)}
+${qa('leads','lead','Leads','',ld.length)}${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')}
+${qa('relatorios','rel','Relatórios')}</div>
     <p class="rotina">${($('tUlt')||{}).innerHTML||''}</p>
   </div>`;
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{if(e.target.closest('a[data-hcli]'))return;ir(b.dataset.go)});
@@ -1244,6 +1246,9 @@ ${qa('processos','proc','Processos')}${qa('calculadora','calc','Calcular prazo')
     else if(q==='intim')ir('intimacoes');else if(q==='prazos')ir('calendario');
     else if(q==='trabalhar')$('tBtn').click();else if(q==='atualizar'){$('uBtn').click();b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),20000)}
     else if(q==='novo'){$('novo').click()}
+    else if(q==='vhoje'){const L=pzHoje.map(i=>`<li><span class="pill red">hoje</span><div class="rt"><b>${i.cliente_id?`<a href="#" data-hc="${esc(i.cliente_id)}">${esc(nomeCli(i.cliente_id)||'cliente')}</a>`:esc(i.processo_mask||'')}</b><small>${esc(i.processo_mask||'')}${i.o_que_fazer||i.prazo_obs?' · '+esc((i.o_que_fazer||i.prazo_obs).slice(0,160)):''}</small></div></li>`).join('');
+      $('shBody').innerHTML=`<h3>Vencem hoje</h3><p class="msub">${fmtD(t)} · ${pzHoje.length} ${pzHoje.length===1?'prazo':'prazos'}</p>${L?`<ul class="rl">${L}</ul>`:vz('Nenhum prazo vence hoje.')}<div class="msep"></div><button class="mi" data-m="calendario"><span class="mic">${ic('cal')}</span><span class="mt"><b>Ver todos os prazos e tarefas</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');
+      $('shBody').onclick=e=>{const a=e.target.closest('[data-hc]');if(a){e.preventDefault();$('sheet').classList.remove('on');open(a.dataset.hc);return}if(e.target.closest('[data-m="calendario"]'))ir('calendario')}}
     else if(q==='whats'){$('shBody').innerHTML=`<h3>WhatsApp</h3>${waHtml}<div class="msep"></div><button class="mi" data-m="#wa"><span class="mic">${ic('sync')}</span><span class="mt"><b>Sincronizar agora</b></span>${ic('chev',18)}</button>`;$('sheet').classList.add('on');$('shBody').onclick=e=>{if(e.target.closest('[data-m="#wa"]')){$('sheet').classList.remove('on');$('wBtn').click()}}}
     else ir(q)});
 }
@@ -1278,7 +1283,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lErr').textCon
 $('pasta').onclick=()=>api.mostrarPasta();
 $('pasta').textContent='Cópia local';
 
-const APP_VER='2026-12-09-09';
+const APP_VER='2026-12-09-10';
 async function checaVersao(){try{if(!/^https?:/.test(location.protocol))return;const r=await fetch(location.pathname.replace(/[^/]*$/,'')+'index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER){location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaVersao()});
 v2Init();
@@ -1316,7 +1321,7 @@ body.nu #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .qc{position:relative;width:64px;height:64px;border-radius:50%;background:var(--soft);display:grid;place-items:center;transition:transform .12s,background .12s}
 .qa:hover .qc{background:#ebe5da}.qa:active .qc{transform:scale(.94)}
 .qb{position:absolute;top:-2px;right:-4px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#8a6d39;color:#fff;font-size:11.5px;font-weight:700;line-height:21px;font-style:normal;text-align:center;box-shadow:0 0 0 2.5px #fff}.qb.red{background:#c0392b}
-#sheet .rl{margin:4px 0}
+#sheet .rl{margin:4px 0}#sheet .rl a{color:inherit;text-decoration:none}
 .qa.pri .qc{background:linear-gradient(145deg,#b8955a,#8a6d39);color:#fff}
 .qa.spin .qc svg{animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 .rotina{font-size:12.5px;color:var(--mute);margin:6px 2px 4px;line-height:1.4}
